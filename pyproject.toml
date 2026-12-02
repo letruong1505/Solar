@@ -1,0 +1,23 @@
+[project]
+name = "solardesign"
+version = "0.1.0"
+description = "Thiết kế hệ thống điện mặt trời (on-grid) và xuất BOM"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+xlsx = ["openpyxl>=3.1"]
+dev = ["pytest", "openpyxl>=3.1"]
+
+[project.scripts]
+solardesign = "solardesign.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["solardesign*"]
+
+[tool.setuptools.package-data]
+solardesign = ["data/*.json"]

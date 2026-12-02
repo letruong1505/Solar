@@ -1,0 +1,7 @@
+{
+  "name": "Nhà phố 10 kWp",
+  "site": {"name": "TP.HCM", "tmin_c": 18, "tmax_c": 37, "psh": 4.8},
+  "system": {"target_kwp": 10, "phases": 1, "module_id": "GEN-550"},
+  "layout": {"roof_type": "metal_sheet", "orientation": "portrait", "modules_per_row": 9},
+  "cabling": {"dc_length_m": 25, "ac_length_m": 15, "earth_length_m": 20}
+}

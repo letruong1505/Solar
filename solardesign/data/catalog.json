@@ -1,0 +1,15 @@
+{
+  "_note": "Catalog MẪU với thông số generic để minh hoạ. Hãy thay bằng datasheet và giá thực tế của nhà cung cấp.",
+  "currency": "USD",
+  "modules": [
+    {"id": "GEN-550", "brand": "Generic", "model": "Mono PERC 550", "pmax_w": 550, "voc": 49.7, "isc": 13.9, "vmp": 41.8, "imp": 13.16, "temp_coeff_voc": -0.27, "length_mm": 2279, "width_mm": 1134, "weight_kg": 27.5, "price": null},
+    {"id": "GEN-620", "brand": "Generic", "model": "N-type TOPCon 620", "pmax_w": 620, "voc": 54.1, "isc": 14.5, "vmp": 45.4, "imp": 13.66, "temp_coeff_voc": -0.25, "length_mm": 2382, "width_mm": 1134, "weight_kg": 32.5, "price": null}
+  ],
+  "inverters": [
+    {"id": "GEN-1P-5K", "brand": "Generic", "model": "1P 5kW 2MPPT", "phases": 1, "pac_kw": 5, "max_dc_v": 600, "mppt_min_v": 90, "mppt_max_v": 550, "mppt_count": 2, "strings_per_mppt": 1, "max_isc_per_mppt_a": 20, "ac_voltage_v": 230, "price": null},
+    {"id": "GEN-1P-8K", "brand": "Generic", "model": "1P 8kW 2MPPT", "phases": 1, "pac_kw": 8, "max_dc_v": 600, "mppt_min_v": 90, "mppt_max_v": 550, "mppt_count": 2, "strings_per_mppt": 2, "max_isc_per_mppt_a": 32, "ac_voltage_v": 230, "price": null},
+    {"id": "GEN-3P-10K", "brand": "Generic", "model": "3P 10kW 2MPPT", "phases": 3, "pac_kw": 10, "max_dc_v": 1000, "mppt_min_v": 160, "mppt_max_v": 850, "mppt_count": 2, "strings_per_mppt": 2, "max_isc_per_mppt_a": 32, "ac_voltage_v": 400, "price": null},
+    {"id": "GEN-3P-50K", "brand": "Generic", "model": "3P 50kW 5MPPT", "phases": 3, "pac_kw": 50, "max_dc_v": 1100, "mppt_min_v": 200, "mppt_max_v": 1000, "mppt_count": 5, "strings_per_mppt": 2, "max_isc_per_mppt_a": 40, "ac_voltage_v": 400, "price": null}
+  ],
+  "bos": {}
+}
