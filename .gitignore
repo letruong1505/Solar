@@ -2,3 +2,8 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 out/
+android/.gradle/
+android/build/
+android/**/build/
+android/local.properties
+.kotlin/

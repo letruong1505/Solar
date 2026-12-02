@@ -1,0 +1,7 @@
+{
+  "name": "Nhà xưởng 100 kWp",
+  "site": {"name": "Bình Dương", "tmin_c": 18, "tmax_c": 37, "psh": 4.8},
+  "system": {"target_kwp": 100, "phases": 3, "module_id": "GEN-620"},
+  "layout": {"roof_type": "metal_sheet", "orientation": "landscape", "modules_per_row": 20},
+  "cabling": {"dc_length_m": 60, "ac_length_m": 30}
+}
