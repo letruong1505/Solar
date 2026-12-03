@@ -67,8 +67,8 @@ class Design:
     def string_vmp_stc(self) -> float:
         return self.modules_per_string * self.module.vmp
 
-    def annual_kwh(self, site: Site, pr: float) -> float:
-        return self.kwp * site.psh * 365 * pr
+    def annual_kwh(self, site: Site, pr: float, orientation_factor: float = 1.0) -> float:
+        return self.kwp * site.psh * 365 * pr * orientation_factor
 
 
 def string_limits(m: PVModule, inv: Inverter, site: Site) -> StringLimits:

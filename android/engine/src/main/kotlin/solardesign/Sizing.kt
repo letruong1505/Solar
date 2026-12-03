@@ -37,7 +37,7 @@ class Design(
     val dcAcRatio get() = kwp / acKw
     val stringVocCold get() = modulesPerString * limits.vocCold
     val stringVmpStc get() = modulesPerString * module.vmp
-    fun annualKwh(site: Site, pr: Double) = kwp * site.psh * 365 * pr
+    fun annualKwh(site: Site, pr: Double, orientationFactor: Double = 1.0) = kwp * site.psh * 365 * pr * orientationFactor
 }
 
 fun stringLimits(m: PVModule, inv: Inverter, site: Site): StringLimits {

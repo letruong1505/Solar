@@ -10,6 +10,7 @@ pip install -e ".[dev]"
 solardesign init > myproject.json         # file project mẫu
 solardesign catalog                       # xem pin/inverter trong catalog
 solardesign design examples/house_10kwp.json -o out -f xlsx csv md json
+solardesign sun examples/house_hcm_solar.json   # góc mặt trời + hướng/góc nghiêng
 pytest
 ```
 
@@ -20,7 +21,12 @@ pytest
 3. **Cáp DC/AC**: chọn tiết diện theo dòng (1.25×) và sụt áp.
 4. **Bảo vệ**: SPD DC/AC, cầu chì string (khi ≥3 string song song), MCB/MCCB, RCD, cách ly DC.
 5. **Giá đỡ**: ray, nối ray, móc/chân L/khung tam giác, kẹp giữa/biên theo bố trí hàng.
-6. **BOM** theo nhóm hạng mục + sản lượng ước tính (kWp × PSH × 365 × PR).
+6. **Toạ độ, hướng & góc mặt trời** (`site.lat/lon`, `array.tilt_deg/azimuth_deg`): độ cao/phương vị mặt trời theo giờ,
+   giờ mọc/lặn, độ dài ngày, hạ chí/đông chí/xuân phân; góc nghiêng tối ưu; hệ số hướng/góc nghiêng hiệu chỉnh sản lượng;
+   khoảng cách giữa các hàng trên mái bằng (không che bóng 9h–15h ngày đông chí). Bỏ trống toạ độ → không hiệu chỉnh.
+   Góc phương vị: 0°=Bắc, 90°=Đông, 180°=Nam, 270°=Tây. `tilt_deg`/`azimuth_deg` bỏ trống → tự chọn tối ưu.
+7. **BOM** theo nhóm hạng mục + sản lượng ước tính (kWp × PSH(mặt ngang) × 365 × PR × hệ số hướng/góc nghiêng).
+   Hệ số hướng dùng mô hình bầu trời quang để so sánh TƯƠNG ĐỐI giữa các hướng; chưa xét bóng che thực tế.
 
 ## Catalog & giá
 

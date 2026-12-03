@@ -61,8 +61,18 @@ class Inverter:
 class Site:
     tmin_c: float = 10.0  # nhiệt độ môi trường thấp nhất (tính Voc lạnh)
     tmax_c: float = 38.0  # nhiệt độ môi trường cao nhất (tính Vmp nóng)
-    psh: float = 4.5  # giờ nắng đỉnh trung bình ngày (kWh/m²/ngày)
+    psh: float = 4.5  # giờ nắng đỉnh trung bình ngày trên mặt phẳng NGANG (kWh/m²/ngày)
     name: str = ""
+    lat: Optional[float] = None  # vĩ độ (độ, Bắc dương). None → không hiệu chỉnh hướng/góc nghiêng
+    lon: Optional[float] = None  # kinh độ (độ, Đông dương)
+    tz: Optional[float] = None  # múi giờ UTC+; None → làm tròn lon/15
+
+
+@dataclass
+class ArrayPlane:
+    """Mặt phẳng dàn pin. Mái dốc: = độ dốc & hướng mái. Mái bằng: tự chọn."""
+    tilt_deg: Optional[float] = None  # None → tối ưu theo vĩ độ
+    azimuth_deg: Optional[float] = None  # 0=B, 90=Đ, 180=N, 270=T; None → hướng về xích đạo
 
 
 @dataclass
@@ -99,6 +109,7 @@ class Project:
     site: Site
     system: SystemSpec
     layout: Layout = field(default_factory=Layout)
+    array: ArrayPlane = field(default_factory=ArrayPlane)
     cabling: Cabling = field(default_factory=Cabling)
 
 

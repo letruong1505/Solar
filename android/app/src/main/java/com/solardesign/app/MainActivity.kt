@@ -60,6 +60,13 @@ fun InputScreen(vm: SolarViewModel) {
             Label("Hướng đặt tấm")
             Chips(listOf("portrait" to "Dọc", "landscape" to "Ngang"), i.orientation) { v -> vm.update { copy(orientation = v) } }
 
+            Label("Vị trí nhà & hướng mái")
+            LocationSection(vm)
+            Label("Hướng mặt pin (hướng dốc mái)")
+            Chips(listOf<Pair<Int?, String>>(null to "Tự động", 0 to "Bắc", 45 to "Đ.Bắc", 90 to "Đông", 135 to "Đ.Nam",
+                180 to "Nam", 225 to "T.Nam", 270 to "Tây", 315 to "T.Bắc"), i.azimuth) { v -> vm.update { copy(azimuth = v) } }
+            Field("Góc nghiêng / độ dốc mái (°) – trống = tự tính", i.tiltDeg, number = true) { v -> vm.update { copy(tiltDeg = v) } }
+
             Field("Số tấm tối đa mỗi hàng", i.modulesPerRow, number = true) { v -> vm.update { copy(modulesPerRow = v) } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field("Dây DC 1 chiều (m)", i.dcLengthM, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(dcLengthM = v) } }
@@ -96,6 +103,7 @@ fun ResultScreen(vm: SolarViewModel) {
                     }
                 }
             }
+            vm.solar?.let { rep -> item { SunCard(rep) } }
             if (bom.warnings.isNotEmpty()) item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                     Column(Modifier.padding(12.dp)) { bom.warnings.forEach { Text("⚠ $it") } }
@@ -149,10 +157,10 @@ private fun BomRow(l: BomLine, userPrice: Double?, onPrice: (Double?) -> Unit) {
     }
 }
 
-@Composable private fun Label(t: String) = Text(t, style = MaterialTheme.typography.labelLarge)
+@Composable fun Label(t: String) = Text(t, style = MaterialTheme.typography.labelLarge)
 
 @Composable
-private fun Field(label: String, value: String, modifier: Modifier = Modifier.fillMaxWidth(), number: Boolean = false, onChange: (String) -> Unit) =
+fun Field(label: String, value: String, modifier: Modifier = Modifier.fillMaxWidth(), number: Boolean = false, onChange: (String) -> Unit) =
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = modifier,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
@@ -161,7 +169,7 @@ private fun Field(label: String, value: String, modifier: Modifier = Modifier.fi
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Chips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) =
+fun <T> Chips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (v, text) -> FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(text) }) }
     }

@@ -54,6 +54,11 @@ def to_markdown(bom: BomResult, path) -> Path:
            f"- Cấu hình: {s['strings']} string × {s['modules_per_string']} tấm "
            f"(Voc lạnh {s['string_voc_cold_v']} V)",
            f"- Sản lượng ước tính: ~{s['annual_yield_kwh']:,} kWh/năm", ""]
+    if "tilt_deg" in s:
+        out.insert(len(out) - 1, f"- Mặt pin: nghiêng {s['tilt_deg']}°, hướng {s['azimuth_deg']}° "
+                   f"(hệ số hướng {s['orientation_factor']}; tối ưu {s['optimal_tilt_deg']}°). "
+                   f"Mặt trời chính ngọ cao {s['sun_noon_elev_winter_deg']}° (đông chí) – "
+                   f"{s['sun_noon_elev_summer_deg']}° (hạ chí)")
     if bom.warnings:
         out += ["## Cảnh báo", *[f"- ⚠️ {w}" for w in bom.warnings], ""]
     out += ["| " + " | ".join(HEADERS) + " |", "|" + "---|" * len(HEADERS)]

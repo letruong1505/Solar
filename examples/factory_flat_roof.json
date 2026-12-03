@@ -1,0 +1,8 @@
+{
+  "name": "Nhà xưởng mái bằng 100 kWp",
+  "site": {"name": "Bình Dương", "lat": 11.0, "lon": 106.65, "tmin_c": 18, "tmax_c": 37, "psh": 4.8},
+  "system": {"target_kwp": 100, "phases": 3, "module_id": "GEN-620"},
+  "layout": {"roof_type": "flat", "orientation": "landscape", "modules_per_row": 20},
+  "array": {},
+  "cabling": {"dc_length_m": 60, "ac_length_m": 30}
+}

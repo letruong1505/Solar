@@ -27,7 +27,7 @@ class GoldenTest {
     /** BOM Kotlin phải khớp từng dòng với bản Python (xuất JSON từ `solardesign design -f json`). */
     @Test
     fun matchesPythonBom() {
-        for (name in listOf("house_10kwp", "factory_100kwp")) {
+        for (name in listOf("house_10kwp", "factory_100kwp", "house_hcm_solar", "factory_flat_roof")) {
             val gold = Json.parseToJsonElement(res("/golden/${name}_bom.json")).jsonObject
             val goldLines = gold["lines"]!!.jsonArray.map { it.jsonObject }
             val bom = run(name)
@@ -42,9 +42,15 @@ class GoldenTest {
                 assertEquals(g.str("notes"), l.notes, where)
             }
             assertEquals(gold["warnings"]!!.jsonArray.map { it.jsonPrimitive.content }, bom.warnings, "$name: cảnh báo")
+            assertEquals(gold["assumptions"]!!.jsonArray.map { it.jsonPrimitive.content }, bom.assumptions, "$name: giả định")
             val gs = gold["summary"]!!.jsonObject
-            for (k in listOf("dc_kwp", "ac_kw", "dc_ac_ratio", "strings", "modules_per_string", "annual_yield_kwh", "string_voc_cold_v")) {
-                assertEquals(gs[k]!!.jsonPrimitive.double, (bom.summary[k] as Number).toDouble(), 1e-9, "$name: $k")
+            val numeric = listOf("dc_kwp", "ac_kw", "dc_ac_ratio", "strings", "modules_per_string", "annual_yield_kwh",
+                "string_voc_cold_v", "lat", "lon", "utc_offset", "tilt_deg", "azimuth_deg", "orientation_factor",
+                "optimal_tilt_deg", "orientation_loss_pct", "sun_noon_elev_summer_deg", "sun_noon_elev_winter_deg",
+                "sun_noon_elev_equinox_deg", "day_length_summer_h", "day_length_winter_h", "row_pitch_m")
+            for (k in numeric) {
+                if (k in gs) assertEquals(gs[k]!!.jsonPrimitive.double, (bom.summary[k] as Number).toDouble(), 1e-9, "$name: $k")
+                else assertTrue(k !in bom.summary, "$name: Kotlin có khoá '$k' mà Python không có")
             }
         }
     }
@@ -53,6 +59,22 @@ class GoldenTest {
     fun wrongPhaseRejected() {
         val p = Project(system = SystemSpec(targetKwp = 10.0, phases = 3, moduleId = "GEN-550", inverterId = "GEN-1P-8K"))
         assertFailsWith<DesignException> { autoDesign(p, cat) }
+    }
+
+    @Test
+    fun solarGeometry() {
+        // chính ngọ: độ cao = 90 − |vĩ độ − xích vĩ|
+        for (n in listOf(Solar.DAY_JUN_SOLSTICE, Solar.DAY_EQUINOX, Solar.DAY_DEC_SOLSTICE)) {
+            assertEquals(90 - Math.abs(40.0 - Solar.declination(n)), Solar.sunPosition(40.0, n, 12.0).first, 1e-6)
+        }
+        val (_, am) = Solar.sunPosition(40.0, 355, 9.0)
+        val (_, ap) = Solar.sunPosition(40.0, 355, 15.0)
+        assertTrue(am in 90.0..180.0 && ap in 180.0..270.0)
+        assertEquals(1.0, Solar.transpositionFactor(40.0, 0.0, 180.0), 1e-9)
+        assertTrue(Solar.transpositionFactor(40.0, 30.0, 180.0) > Solar.transpositionFactor(40.0, 30.0, 0.0))
+        assertEquals("05:41", Solar.fmtHour(Solar.dayInfo(10.78, 172, "x").sunriseSolar))
+        assertEquals(null, Solar.analyze(Site(), ArrayPlane()))
+        assertFailsWith<IllegalArgumentException> { Solar.analyze(Site(lat = 95.0, lon = 0.0), ArrayPlane()) }
     }
 
     @Test

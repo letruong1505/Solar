@@ -8,14 +8,16 @@ from pathlib import Path
 from .bom import build_bom
 from .catalog import Catalog
 from .export import EXPORTERS
+from . import solar
 from .project_io import load_project
 from .sizing import DesignError, auto_design
 
 TEMPLATE = {
     "name": "Dự án mẫu",
-    "site": {"name": "", "tmin_c": 18, "tmax_c": 37, "psh": 4.5},
+    "site": {"name": "", "lat": 10.78, "lon": 106.70, "tmin_c": 18, "tmax_c": 37, "psh": 4.5},
     "system": {"target_kwp": 10, "phases": 1, "module_id": None, "inverter_id": None},
     "layout": {"roof_type": "metal_sheet", "orientation": "portrait", "modules_per_row": 10},
+    "array": {"tilt_deg": None, "azimuth_deg": None},
     "cabling": {"dc_length_m": 30, "ac_length_m": 20, "earth_length_m": 20},
 }
 
@@ -54,6 +56,36 @@ def cmd_catalog(a) -> int:
     return 0
 
 
+def cmd_sun(a) -> int:
+    project = load_project(a.project)
+    rep = solar.analyze(project.site, project.array)
+    if rep is None:
+        print("Project chưa có site.lat / site.lon.", file=sys.stderr)
+        return 2
+    print(f"Vị trí {rep.lat:.4f}°, {rep.lon:.4f}° (UTC+{rep.tz:g})")
+    print(f"Mặt pin: nghiêng {rep.tilt:.0f}°{' (tự chọn)' if rep.tilt_auto else ''}, "
+          f"hướng {rep.azimuth:.0f}°{' (hướng xích đạo)' if rep.azimuth_auto else ''}")
+    print(f"Hệ số hướng/góc nghiêng {rep.factor:.3f} | tối ưu: nghiêng {rep.optimal_tilt}° → "
+          f"{rep.optimal_factor:.3f} | mất {rep.loss_vs_optimal_pct}% so với tối ưu")
+    for w in rep.warnings:
+        print(f"⚠ {w}")
+    print()
+    for day in (rep.summer, rep.equinox, rep.winter):
+        print(f"{day.label}: chính ngọ cao {day.noon_elevation:.1f}°, mọc {solar.fmt_hour(day.sunrise_solar)} "
+              f"(hướng {day.sunrise_azimuth:.0f}°), lặn {solar.fmt_hour(day.sunset_solar)}, "
+              f"dài {day.day_length_h:.2f}h, chính ngọ đồng hồ {solar.fmt_hour(day.noon_clock)}")
+    print("\nVị trí mặt trời theo giờ mặt trời (độ cao°/phương vị°):")
+    days = [(d.label.split(" ")[0] + " " + d.label.split(" ")[1], d.day_of_year) for d in (rep.summer, rep.equinox, rep.winter)]
+    print("  Giờ   " + "".join(f"{l:>22}" for l, _ in days))
+    for h in range(6, 19):
+        cells = []
+        for _, n in days:
+            e, az = solar.sun_position(rep.lat, n, h)
+            cells.append(f"{e:6.1f}°/{az:5.0f}°" if e > 0 else "–")
+        print(f"  {h:02d}:00 " + "".join(f"{c:>22}" for c in cells))
+    return 0
+
+
 def cmd_init(a) -> int:
     print(json.dumps(TEMPLATE, ensure_ascii=False, indent=2))
     return 0
@@ -69,6 +101,9 @@ def main(argv=None) -> int:
     d.add_argument("-f", "--format", nargs="+", choices=sorted(EXPORTERS), default=["xlsx", "csv"])
     d.set_defaults(fn=cmd_design)
     sub.add_parser("catalog", help="liệt kê catalog").set_defaults(fn=cmd_catalog)
+    su = sub.add_parser("sun", help="góc mặt trời & hướng/góc nghiêng của project")
+    su.add_argument("project")
+    su.set_defaults(fn=cmd_sun)
     sub.add_parser("init", help="in project JSON mẫu").set_defaults(fn=cmd_init)
     a = p.parse_args(argv)
     return a.fn(a)

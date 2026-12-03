@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from .catalog import Catalog
+from . import solar
 from .models import BomLine, Project
 from .sizing import (AC_AMPACITY, BREAKER_RATINGS, CELL_TEMP_RISE_C, DC_AMPACITY, FUSE_RATINGS,
                      RHO_CU_70C, SPD_UCPV, Design, next_rating, pick_cable)
@@ -133,6 +134,38 @@ def build_bom(design: Design, project: Project, cat: Catalog) -> BomResult:
         "Dòng cáp ≥ 1.25×Isc (DC); ≥ 1.25×In inverter (AC).",
         "Số lượng giá đỡ tính theo hình học đơn giản (hàng đều, 2 thanh ray/hàng), chưa xét tải gió/kết cấu mái.",
     ]
+    rep = solar.analyze(project.site, project.array)
+    factor = rep.factor if rep else 1.0
+    warnings = list(d.warnings)
+    solar_summary: dict = {}
+    if rep:
+        warnings += rep.warnings
+        solar_summary = {
+            "lat": rep.lat, "lon": rep.lon, "utc_offset": rep.tz,
+            "tilt_deg": round(rep.tilt, 1), "azimuth_deg": round(rep.azimuth, 1),
+            "orientation_factor": round(rep.factor, 4),
+            "optimal_tilt_deg": rep.optimal_tilt,
+            "orientation_loss_pct": rep.loss_vs_optimal_pct,
+            "sun_noon_elev_summer_deg": round(rep.summer.noon_elevation, 1),
+            "sun_noon_elev_winter_deg": round(rep.winter.noon_elevation, 1),
+            "sun_noon_elev_equinox_deg": round(rep.equinox.noon_elevation, 1),
+            "day_length_summer_h": round(rep.summer.day_length_h, 2),
+            "day_length_winter_h": round(rep.winter.day_length_h, 2),
+        }
+        lay = project.layout
+        n_rows = -(-d.n_modules // lay.modules_per_row)
+        if lay.roof_type == "flat" and rep.tilt > 0 and n_rows > 1:
+            slope = (m.length_mm if lay.orientation == "portrait" else m.width_mm) / 1000
+            pitch = solar.row_pitch(rep.lat, rep.tilt, rep.azimuth, slope)
+            solar_summary["row_pitch_m"] = round(pitch, 2)
+            assumptions.append(
+                f"Mái bằng: khoảng cách giữa các hàng {pitch:.2f}m (mép trước → mép trước) để không che bóng "
+                "từ 9h tới 15h giờ mặt trời ngày đông chí.")
+        assumptions.append(
+            f"Sản lượng = kWp × PSH(mặt ngang) × 365 × PR × hệ số hướng/góc nghiêng {rep.factor:.3f} "
+            f"(tilt {rep.tilt:.0f}°, hướng {rep.azimuth:.0f}°; mô hình bầu trời quang, chỉ có giá trị so sánh tương đối).")
+        if project.layout.roof_type != "flat":
+            assumptions.append("Mái dốc: góc nghiêng & hướng pin lấy theo độ dốc và hướng mái.")
     summary = {
         "project": project.name,
         "module": m.label,
@@ -148,11 +181,12 @@ def build_bom(design: Design, project: Project, cat: Catalog) -> BomResult:
         "string_range_modules": f"{d.limits.n_min}–{d.limits.n_max}",
         "dc_cable_mm2": dc_size,
         "ac_cable_mm2": ac_size,
-        "annual_yield_kwh": round(d.annual_kwh(project.site, project.system.performance_ratio)),
+        "annual_yield_kwh": round(d.annual_kwh(project.site, project.system.performance_ratio, factor)),
         "mppt_allocation": d.strings_per_mppt,
         "module_area_m2": round(d.n_modules * m.length_mm * m.width_mm / 1e6, 1),
     }
-    return BomResult(lines, summary, assumptions, list(d.warnings), cat.currency)
+    summary.update(solar_summary)
+    return BomResult(lines, summary, assumptions, warnings, cat.currency)
 
 
 def _mounting(add, d: Design, project: Project, assumptions: list[str]) -> None:

@@ -36,6 +36,10 @@ object BomExport {
             "- Cấu hình: ${s["strings"]} string × ${s["modules_per_string"]} tấm (Voc lạnh ${s["string_voc_cold_v"]} V)",
             "- Sản lượng ước tính: ~${s["annual_yield_kwh"]} kWh/năm", "",
         )
+        if ("tilt_deg" in s) {
+            out.add(out.size - 1, "- Mặt pin: nghiêng ${s["tilt_deg"]}°, hướng ${s["azimuth_deg"]}° (hệ số hướng ${s["orientation_factor"]}; " +
+                "tối ưu ${s["optimal_tilt_deg"]}°). Mặt trời chính ngọ cao ${s["sun_noon_elev_winter_deg"]}° (đông chí) – ${s["sun_noon_elev_summer_deg"]}° (hạ chí)")
+        }
         if (bom.warnings.isNotEmpty()) { out += "## Cảnh báo"; bom.warnings.forEach { out += "- ⚠️ $it" }; out += "" }
         out += "| ${BOM_HEADERS.joinToString(" | ")} |"
         out += "|" + "---|".repeat(BOM_HEADERS.size)

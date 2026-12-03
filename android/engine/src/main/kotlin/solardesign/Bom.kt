@@ -111,6 +111,39 @@ fun buildBom(d: Design, project: Project, cat: Catalog): BomResult {
         "Dòng cáp ≥ 1.25×Isc (DC); ≥ 1.25×In inverter (AC).",
         "Số lượng giá đỡ tính theo hình học đơn giản (hàng đều, 2 thanh ray/hàng), chưa xét tải gió/kết cấu mái.",
     )
+    val rep = Solar.analyze(project.site, project.array)
+    val factor = rep?.factor ?: 1.0
+    val warnings = d.warnings.toMutableList()
+    val solarSummary = linkedMapOf<String, Any>()
+    if (rep != null) {
+        warnings += rep.warnings
+        fun r(x: Double, digits: Int): Double { val p = Math.pow(10.0, digits.toDouble()); return Math.round(x * p) / p }
+        solarSummary["lat"] = rep.lat
+        solarSummary["lon"] = rep.lon
+        solarSummary["utc_offset"] = rep.tz
+        solarSummary["tilt_deg"] = r(rep.tilt, 1)
+        solarSummary["azimuth_deg"] = r(rep.azimuth, 1)
+        solarSummary["orientation_factor"] = r(rep.factor, 4)
+        solarSummary["optimal_tilt_deg"] = rep.optimalTilt
+        solarSummary["orientation_loss_pct"] = rep.lossVsOptimalPct
+        solarSummary["sun_noon_elev_summer_deg"] = r(rep.summer.noonElevation, 1)
+        solarSummary["sun_noon_elev_winter_deg"] = r(rep.winter.noonElevation, 1)
+        solarSummary["sun_noon_elev_equinox_deg"] = r(rep.equinox.noonElevation, 1)
+        solarSummary["day_length_summer_h"] = r(rep.summer.dayLengthH, 2)
+        solarSummary["day_length_winter_h"] = r(rep.winter.dayLengthH, 2)
+        val lay = project.layout
+        val nRows = (d.nModules + lay.modulesPerRow - 1) / lay.modulesPerRow
+        if (lay.roofType == "flat" && rep.tilt > 0 && nRows > 1) {
+            val slope = (if (lay.orientation == "portrait") m.lengthMm else m.widthMm) / 1000
+            val pitch = Solar.rowPitch(rep.lat, rep.tilt, rep.azimuth, slope)
+            solarSummary["row_pitch_m"] = r(pitch, 2)
+            assumptions += "Mái bằng: khoảng cách giữa các hàng ${f(pitch, 2)}m (mép trước → mép trước) để không che bóng " +
+                "từ 9h tới 15h giờ mặt trời ngày đông chí."
+        }
+        assumptions += "Sản lượng = kWp × PSH(mặt ngang) × 365 × PR × hệ số hướng/góc nghiêng ${f(rep.factor, 3)} " +
+            "(tilt ${f(rep.tilt, 0)}°, hướng ${f(rep.azimuth, 0)}°; mô hình bầu trời quang, chỉ có giá trị so sánh tương đối)."
+        if (project.layout.roofType != "flat") assumptions += "Mái dốc: góc nghiêng & hướng pin lấy theo độ dốc và hướng mái."
+    }
     val summary = linkedMapOf<String, Any>(
         "project" to project.name,
         "module" to m.label,
@@ -126,11 +159,12 @@ fun buildBom(d: Design, project: Project, cat: Catalog): BomResult {
         "string_range_modules" to "${d.limits.nMin}–${d.limits.nMax}",
         "dc_cable_mm2" to dcSize,
         "ac_cable_mm2" to acSize,
-        "annual_yield_kwh" to Math.round(d.annualKwh(project.site, project.system.performanceRatio)),
+        "annual_yield_kwh" to Math.round(d.annualKwh(project.site, project.system.performanceRatio, factor)),
         "mppt_allocation" to d.stringsPerMppt,
         "module_area_m2" to Math.round(d.nModules * m.lengthMm * m.widthMm / 1e6 * 10) / 10.0,
     )
-    return BomResult(lines, summary, assumptions, d.warnings.toList(), cat.currency)
+    summary.putAll(solarSummary)
+    return BomResult(lines, summary, assumptions, warnings, cat.currency)
 }
 
 private typealias AddFn = (String, String, String, String, Number, String, Double?, String) -> Unit

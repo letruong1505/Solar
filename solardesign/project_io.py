@@ -4,7 +4,7 @@ import json
 from dataclasses import fields
 from pathlib import Path
 
-from .models import Cabling, Layout, Project, Site, SystemSpec
+from .models import ArrayPlane, Cabling, Layout, Project, Site, SystemSpec
 
 
 def _build(cls, data: dict, section: str):
@@ -23,5 +23,6 @@ def load_project(path) -> Project:
         site=_build(Site, d.get("site", {}), "site"),
         system=_build(SystemSpec, d["system"], "system"),
         layout=_build(Layout, d.get("layout", {}), "layout"),
+        array=_build(ArrayPlane, d.get("array", {}), "array"),
         cabling=_build(Cabling, d.get("cabling", {}), "cabling"),
     )

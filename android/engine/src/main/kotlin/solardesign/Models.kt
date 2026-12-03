@@ -49,8 +49,18 @@ data class Inverter(
 data class Site(
     @SerialName("tmin_c") val tminC: Double = 10.0,
     @SerialName("tmax_c") val tmaxC: Double = 38.0,
-    val psh: Double = 4.5,
+    val psh: Double = 4.5, // giờ nắng đỉnh trên mặt phẳng NGANG
     val name: String = "",
+    val lat: Double? = null, // vĩ độ (Bắc dương). null → không hiệu chỉnh hướng/góc nghiêng
+    val lon: Double? = null, // kinh độ (Đông dương)
+    val tz: Double? = null, // múi giờ UTC+; null → làm tròn lon/15
+)
+
+/** Mặt phẳng dàn pin. Mái dốc: độ dốc & hướng mái. Mái bằng: tự chọn. null → tối ưu theo vĩ độ / hướng xích đạo. */
+@Serializable
+data class ArrayPlane(
+    @SerialName("tilt_deg") val tiltDeg: Double? = null,
+    @SerialName("azimuth_deg") val azimuthDeg: Double? = null, // 0=B, 90=Đ, 180=N, 270=T
 )
 
 @Serializable
@@ -87,6 +97,7 @@ data class Project(
     val site: Site = Site(),
     val system: SystemSpec,
     val layout: Layout = Layout(),
+    val array: ArrayPlane = ArrayPlane(),
     val cabling: Cabling = Cabling(),
 )
 
