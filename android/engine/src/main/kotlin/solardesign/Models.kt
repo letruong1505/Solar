@@ -47,10 +47,13 @@ data class Inverter(
 
 @Serializable
 data class Site(
-    @SerialName("tmin_c") val tminC: Double = 10.0,
-    @SerialName("tmax_c") val tmaxC: Double = 38.0,
-    val psh: Double = 4.5, // giờ nắng đỉnh trên mặt phẳng NGANG
+    // null = tự lấy theo toạ độ (NASA POWER); nhập tay thì giá trị nhập tay được ưu tiên.
+    @SerialName("tmin_c") val tminC: Double? = null,
+    @SerialName("tmax_c") val tmaxC: Double? = null,
+    val psh: Double? = null, // giờ nắng đỉnh trên mặt phẳng NGANG
     val name: String = "",
+    @SerialName("psh_monthly") val pshMonthly: List<Double>? = null,
+    @SerialName("climate_note") val climateNote: String = "",
     val lat: Double? = null, // vĩ độ (Bắc dương). null → không hiệu chỉnh hướng/góc nghiêng
     val lon: Double? = null, // kinh độ (Đông dương)
     val tz: Double? = null, // múi giờ UTC+; null → làm tròn lon/15
@@ -116,4 +119,6 @@ data class BomLine(
 /** Giống định dạng `:g` của Python cho số nguyên/đơn giản: 550.0 → "550", 4.2 → "4.2". */
 internal fun g(x: Double): String = if (x == Math.rint(x) && Math.abs(x) < 1e15) x.toLong().toString() else x.toString()
 
-internal fun f(x: Double, digits: Int): String = String.format(java.util.Locale.ROOT, "%.${digits}f", x)
+/** Giống f"{x:.{digits}f}" của Python: làm tròn half-even trên giá trị nhị phân chính xác (41.55 → "41.5"). */
+internal fun f(x: Double, digits: Int): String =
+    java.math.BigDecimal(x).setScale(digits, java.math.RoundingMode.HALF_EVEN).toPlainString()

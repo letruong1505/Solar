@@ -9,12 +9,13 @@ from .bom import build_bom
 from .catalog import Catalog
 from .export import EXPORTERS
 from . import solar
+from .climate import ClimateError, fetch_climate, resolve_site
 from .project_io import load_project
 from .sizing import DesignError, auto_design
 
 TEMPLATE = {
     "name": "Dự án mẫu",
-    "site": {"name": "", "lat": 10.78, "lon": 106.70, "tmin_c": 18, "tmax_c": 37, "psh": 4.5},
+    "site": {"name": "", "lat": 10.78, "lon": 106.70},
     "system": {"target_kwp": 10, "phases": 1, "module_id": None, "inverter_id": None},
     "layout": {"roof_type": "metal_sheet", "orientation": "portrait", "modules_per_row": 10},
     "array": {"tilt_deg": None, "azimuth_deg": None},
@@ -26,9 +27,12 @@ def cmd_design(a) -> int:
     cat = Catalog.load(a.catalog)
     project = load_project(a.project)
     try:
+        project.site = resolve_site(project.site, use_cache=not a.refresh)
+        if project.site.climate_note:
+            print(f"ℹ {project.site.climate_note}")
         design = auto_design(project, cat)
         bom = build_bom(design, project, cat)
-    except (DesignError, ValueError, KeyError) as e:
+    except (DesignError, ClimateError, ValueError, KeyError) as e:
         print(f"Lỗi thiết kế: {e}", file=sys.stderr)
         return 2
     out = Path(a.out)
@@ -53,6 +57,19 @@ def cmd_catalog(a) -> int:
     print("Inverter:")
     for i in cat.inverters.values():
         print(f"  {i.id:12} {i.label} ({i.phases}P)")
+    return 0
+
+
+def cmd_climate(a) -> int:
+    try:
+        c = fetch_climate(a.lat, a.lon, use_cache=not a.refresh)
+    except ClimateError as e:
+        print(f"Lỗi: {e}", file=sys.stderr)
+        return 2
+    print(c.note)
+    names = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"]
+    print("PSH theo tháng (kWh/m²/ngày, mặt ngang): " + "  ".join(f"{n}:{v:.2f}" for n, v in zip(names, c.psh_monthly)))
+    print(f"Dùng để thiết kế: PSH {c.psh_annual:.2f} | Tmin {c.tmin_design}°C | Tmax {c.tmax_design}°C")
     return 0
 
 
@@ -101,6 +118,12 @@ def main(argv=None) -> int:
     d.add_argument("-f", "--format", nargs="+", choices=sorted(EXPORTERS), default=["xlsx", "csv"])
     d.set_defaults(fn=cmd_design)
     sub.add_parser("catalog", help="liệt kê catalog").set_defaults(fn=cmd_catalog)
+    d.add_argument("--refresh", action="store_true", help="bỏ cache, tải lại dữ liệu khí hậu")
+    cl = sub.add_parser("climate", help="tra PSH & nhiệt độ cực trị theo toạ độ (NASA POWER)")
+    cl.add_argument("lat", type=float)
+    cl.add_argument("lon", type=float)
+    cl.add_argument("--refresh", action="store_true")
+    cl.set_defaults(fn=cmd_climate)
     su = sub.add_parser("sun", help="góc mặt trời & hướng/góc nghiêng của project")
     su.add_argument("project")
     su.set_defaults(fn=cmd_sun)

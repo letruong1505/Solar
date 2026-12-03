@@ -166,6 +166,14 @@ def build_bom(design: Design, project: Project, cat: Catalog) -> BomResult:
             f"(tilt {rep.tilt:.0f}°, hướng {rep.azimuth:.0f}°; mô hình bầu trời quang, chỉ có giá trị so sánh tương đối).")
         if project.layout.roof_type != "flat":
             assumptions.append("Mái dốc: góc nghiêng & hướng pin lấy theo độ dốc và hướng mái.")
+    site = project.site
+    pr = project.system.performance_ratio
+    monthly_kwh = None
+    if site.psh_monthly:
+        monthly_kwh = [round(d.kwp * p * days * pr * factor) for p, days in zip(site.psh_monthly, solar.MONTH_LEN)]
+    annual_kwh = sum(monthly_kwh) if monthly_kwh else round(d.annual_kwh(site, pr, factor))
+    if site.climate_note:
+        assumptions.append("Khí hậu theo toạ độ: " + site.climate_note + ".")
     summary = {
         "project": project.name,
         "module": m.label,
@@ -181,10 +189,16 @@ def build_bom(design: Design, project: Project, cat: Catalog) -> BomResult:
         "string_range_modules": f"{d.limits.n_min}–{d.limits.n_max}",
         "dc_cable_mm2": dc_size,
         "ac_cable_mm2": ac_size,
-        "annual_yield_kwh": round(d.annual_kwh(project.site, project.system.performance_ratio, factor)),
+        "annual_yield_kwh": annual_kwh,
+        "psh_kwh_m2_day": round(site.psh, 3),
+        "tmin_c": site.tmin_c,
+        "tmax_c": site.tmax_c,
         "mppt_allocation": d.strings_per_mppt,
         "module_area_m2": round(d.n_modules * m.length_mm * m.width_mm / 1e6, 1),
     }
+    if monthly_kwh:
+        summary["psh_monthly"] = site.psh_monthly
+        summary["monthly_kwh"] = monthly_kwh
     summary.update(solar_summary)
     return BomResult(lines, summary, assumptions, warnings, cat.currency)
 

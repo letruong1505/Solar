@@ -59,10 +59,13 @@ class Inverter:
 
 @dataclass
 class Site:
-    tmin_c: float = 10.0  # nhiệt độ môi trường thấp nhất (tính Voc lạnh)
-    tmax_c: float = 38.0  # nhiệt độ môi trường cao nhất (tính Vmp nóng)
-    psh: float = 4.5  # giờ nắng đỉnh trung bình ngày trên mặt phẳng NGANG (kWh/m²/ngày)
+    # None = tự lấy theo toạ độ (NASA POWER). Nhập tay thì giá trị nhập tay được ưu tiên.
+    tmin_c: Optional[float] = None  # nhiệt độ môi trường thấp nhất (tính Voc lạnh)
+    tmax_c: Optional[float] = None  # nhiệt độ môi trường cao nhất (tính Vmp nóng)
+    psh: Optional[float] = None  # giờ nắng đỉnh trung bình ngày trên mặt phẳng NGANG (kWh/m²/ngày)
     name: str = ""
+    psh_monthly: Optional[list] = None  # 12 giá trị PSH theo tháng (điền khi lấy theo toạ độ)
+    climate_note: str = ""  # nguồn dữ liệu khí hậu
     lat: Optional[float] = None  # vĩ độ (độ, Bắc dương). None → không hiệu chỉnh hướng/góc nghiêng
     lon: Optional[float] = None  # kinh độ (độ, Đông dương)
     tz: Optional[float] = None  # múi giờ UTC+; None → làm tròn lon/15

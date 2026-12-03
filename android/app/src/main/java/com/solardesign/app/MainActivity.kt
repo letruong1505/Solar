@@ -72,13 +72,26 @@ fun InputScreen(vm: SolarViewModel) {
                 Field("Dây DC 1 chiều (m)", i.dcLengthM, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(dcLengthM = v) } }
                 Field("Dây AC (m)", i.acLengthM, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(acLengthM = v) } }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field("Tmin (°C)", i.tminC, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(tminC = v) } }
-                Field("Tmax (°C)", i.tmaxC, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(tmaxC = v) } }
-                Field("PSH (h)", i.psh, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(psh = v) } }
+            Label("Khí hậu (PSH, nhiệt độ thấp/cao nhất)")
+            Chips(listOf(true to "Tự động theo toạ độ", false to "Nhập tay"), i.climateAuto) { v -> vm.update { copy(climateAuto = v) } }
+            if (i.climateAuto) {
+                Text("Lấy dữ liệu NASA POWER 20 năm tại toạ độ nhà (cần internet, lần sau dùng bộ nhớ đệm).",
+                    style = MaterialTheme.typography.labelSmall)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Field("Tmin (°C)", i.tminC, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(tminC = v) } }
+                    Field("Tmax (°C)", i.tmaxC, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(tmaxC = v) } }
+                    Field("PSH (h)", i.psh, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(psh = v) } }
+                }
             }
             vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onClick = vm::design, modifier = Modifier.fillMaxWidth()) { Text("Thiết kế & tạo BOM") }
+            Button(onClick = vm::design, enabled = !vm.loading, modifier = Modifier.fillMaxWidth()) {
+                if (vm.loading) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Đang lấy dữ liệu khí hậu…")
+                } else Text("Thiết kế & tạo BOM")
+            }
         }
     }
 }
@@ -103,6 +116,7 @@ fun ResultScreen(vm: SolarViewModel) {
                     }
                 }
             }
+            item { ClimateCard(s) }
             vm.solar?.let { rep -> item { SunCard(rep) } }
             if (bom.warnings.isNotEmpty()) item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {

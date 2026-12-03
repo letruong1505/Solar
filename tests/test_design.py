@@ -15,7 +15,7 @@ CAT = Catalog.load()
 def project(**system):
     sp = dict(target_kwp=10, phases=1, module_id="GEN-550")
     sp.update(system)
-    return Project("t", Site(tmin_c=18, tmax_c=37), SystemSpec(**sp), Layout(), Cabling())
+    return Project("t", Site(tmin_c=18, tmax_c=37, psh=4.8), SystemSpec(**sp), Layout(), Cabling())
 
 
 def test_string_limits_respect_inverter_window():

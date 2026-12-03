@@ -1,0 +1,8 @@
+{
+  "name": "Nhà phố 10 kWp (khí hậu tự lấy theo toạ độ)",
+  "site": {"name": "TP.HCM", "lat": 10.78, "lon": 106.70},
+  "system": {"target_kwp": 10, "phases": 1, "module_id": "GEN-550"},
+  "layout": {"roof_type": "metal_sheet", "orientation": "portrait", "modules_per_row": 9},
+  "array": {"tilt_deg": 15, "azimuth_deg": 150},
+  "cabling": {"dc_length_m": 25, "ac_length_m": 15, "earth_length_m": 20}
+}

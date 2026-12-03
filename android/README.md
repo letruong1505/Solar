@@ -18,3 +18,8 @@ Module `:app` chỉ được nạp khi tìm thấy Android SDK.
 python -m solardesign design examples/house_10kwp.json -o /tmp/g -f json
 cp /tmp/g/house_10kwp_bom.json android/engine/src/test/resources/golden/
 ```
+
+## Khí hậu theo toạ độ
+App tự lấy PSH và nhiệt độ cực trị tại toạ độ nhà từ NASA POWER (cần internet, quyền `INTERNET`; cache trong bộ nhớ đệm
+của app). Có thể chuyển sang "Nhập tay". Phần phân tích (`ClimateService.parseDaily`) được kiểm tra bằng dữ liệu NASA thật đã lưu
+trong `engine/src/test/resources/golden/`; lệnh gọi mạng thật chưa được chạy trên thiết bị Android.

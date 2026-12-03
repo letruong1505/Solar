@@ -37,14 +37,16 @@ class Design(
     val dcAcRatio get() = kwp / acKw
     val stringVocCold get() = modulesPerString * limits.vocCold
     val stringVmpStc get() = modulesPerString * module.vmp
-    fun annualKwh(site: Site, pr: Double, orientationFactor: Double = 1.0) = kwp * site.psh * 365 * pr * orientationFactor
+    fun annualKwh(site: Site, pr: Double, orientationFactor: Double = 1.0) = kwp * site.psh!! * 365 * pr * orientationFactor
 }
 
 fun stringLimits(m: PVModule, inv: Inverter, site: Site): StringLimits {
     val kv = m.tempCoeffVoc / 100
-    val vocCold = m.voc * (1 + kv * (site.tminC - 25))
-    val vmpCold = m.vmp * (1 + kv * (site.tminC - 25))
-    val vmpHot = m.vmp * (1 + kv * (site.tmaxC + CELL_TEMP_RISE_C - 25))
+    val tmin = site.tminC ?: throw DesignException("Thiếu tmin_c")
+    val tmax = site.tmaxC ?: throw DesignException("Thiếu tmax_c")
+    val vocCold = m.voc * (1 + kv * (tmin - 25))
+    val vmpCold = m.vmp * (1 + kv * (tmin - 25))
+    val vmpHot = m.vmp * (1 + kv * (tmax + CELL_TEMP_RISE_C - 25))
     val nMax = min(floor(inv.maxDcV / vocCold).toInt(), floor(inv.mpptMaxV / vmpCold).toInt())
     val nMin = ceil(inv.mpptMinV / vmpHot).toInt()
     return StringLimits(nMin, nMax, vocCold, vmpCold, vmpHot)
@@ -56,7 +58,13 @@ private fun spread(total: Int, parts: Int): List<Int> {
     return List(parts) { base + if (it < extra) 1 else 0 }
 }
 
+private fun requireClimate(site: Site) {
+    val missing = listOfNotNull("tmin_c".takeIf { site.tminC == null }, "tmax_c".takeIf { site.tmaxC == null }, "psh".takeIf { site.psh == null })
+    if (missing.isNotEmpty()) throw DesignException("Thiếu ${missing.joinToString(", ")}: nhập tay hoặc dùng ClimateService.resolveSite() để lấy theo toạ độ.")
+}
+
 fun designFor(module: PVModule, inv: Inverter, project: Project): Design {
+    requireClimate(project.site)
     val sp = project.system
     if (inv.phases != sp.phases) throw DesignException("${inv.id}: số pha (${inv.phases}) khác yêu cầu (${sp.phases})")
     val lim = stringLimits(module, inv, project.site)

@@ -20,14 +20,16 @@ class GoldenTest {
     private val cat = Catalog.default()
 
     private fun run(name: String): BomResult {
-        val p = parseProject(res("/golden/${name}_project.json"))
+        val p0 = parseProject(res("/golden/${name}_project.json"))
+        // Khí hậu tự lấy: dùng dữ liệu NASA POWER thật đã lưu (3 năm) thay cho gọi mạng
+        val p = p0.copy(site = ClimateService.resolveSite(p0.site, years = 3, endYear = 2023, httpGet = { res("/golden/nasa_hcm_2021_2023.json") }))
         return buildBom(autoDesign(p, cat), p, cat)
     }
 
     /** BOM Kotlin phải khớp từng dòng với bản Python (xuất JSON từ `solardesign design -f json`). */
     @Test
     fun matchesPythonBom() {
-        for (name in listOf("house_10kwp", "factory_100kwp", "house_hcm_solar", "factory_flat_roof")) {
+        for (name in listOf("house_10kwp", "factory_100kwp", "house_hcm_solar", "factory_flat_roof", "house_auto_climate")) {
             val gold = Json.parseToJsonElement(res("/golden/${name}_bom.json")).jsonObject
             val goldLines = gold["lines"]!!.jsonArray.map { it.jsonObject }
             val bom = run(name)
@@ -47,7 +49,10 @@ class GoldenTest {
             val numeric = listOf("dc_kwp", "ac_kw", "dc_ac_ratio", "strings", "modules_per_string", "annual_yield_kwh",
                 "string_voc_cold_v", "lat", "lon", "utc_offset", "tilt_deg", "azimuth_deg", "orientation_factor",
                 "optimal_tilt_deg", "orientation_loss_pct", "sun_noon_elev_summer_deg", "sun_noon_elev_winter_deg",
-                "sun_noon_elev_equinox_deg", "day_length_summer_h", "day_length_winter_h", "row_pitch_m")
+                "sun_noon_elev_equinox_deg", "day_length_summer_h", "day_length_winter_h", "row_pitch_m",
+                "psh_kwh_m2_day", "tmin_c", "tmax_c")
+            val gm = gs["monthly_kwh"]?.jsonArray?.map { it.jsonPrimitive.double }
+            assertEquals(gm, (bom.summary["monthly_kwh"] as List<*>?)?.map { (it as Number).toDouble() }, "$name: sản lượng theo tháng")
             for (k in numeric) {
                 if (k in gs) assertEquals(gs[k]!!.jsonPrimitive.double, (bom.summary[k] as Number).toDouble(), 1e-9, "$name: $k")
                 else assertTrue(k !in bom.summary, "$name: Kotlin có khoá '$k' mà Python không có")

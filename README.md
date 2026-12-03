@@ -10,6 +10,8 @@ pip install -e ".[dev]"
 solardesign init > myproject.json         # file project mẫu
 solardesign catalog                       # xem pin/inverter trong catalog
 solardesign design examples/house_10kwp.json -o out -f xlsx csv md json
+solardesign climate 10.78 106.70                 # PSH + nhiệt độ cực trị theo toạ độ (NASA POWER)
+solardesign design examples/house_auto_climate.json   # chỉ cần toạ độ, khí hậu tự lấy
 solardesign sun examples/house_hcm_solar.json   # góc mặt trời + hướng/góc nghiêng
 pytest
 ```
@@ -25,7 +27,11 @@ pytest
    giờ mọc/lặn, độ dài ngày, hạ chí/đông chí/xuân phân; góc nghiêng tối ưu; hệ số hướng/góc nghiêng hiệu chỉnh sản lượng;
    khoảng cách giữa các hàng trên mái bằng (không che bóng 9h–15h ngày đông chí). Bỏ trống toạ độ → không hiệu chỉnh.
    Góc phương vị: 0°=Bắc, 90°=Đông, 180°=Nam, 270°=Tây. `tilt_deg`/`azimuth_deg` bỏ trống → tự chọn tối ưu.
-7. **BOM** theo nhóm hạng mục + sản lượng ước tính (kWp × PSH(mặt ngang) × 365 × PR × hệ số hướng/góc nghiêng).
+7. **Khí hậu theo toạ độ** (`site.psh`, `site.tmin_c`, `site.tmax_c` bỏ trống → tự lấy): PSH theo tháng/năm trên mặt
+   phẳng ngang và nhiệt độ cực trị 20 năm từ NASA POWER (miễn phí, không cần API key). Tmin/Tmax thiết kế = cực trị ±2°C.
+   Cần internet ở lần đầu; kết quả cache ở `~/.cache/solardesign` (đổi bằng biến `SOLARDESIGN_CACHE`).
+   Giá trị nhập tay luôn được ưu tiên. Sản lượng có thêm bảng theo tháng. Toạ độ nhà được gửi tới NASA POWER để tra cứu.
+8. **BOM** theo nhóm hạng mục + sản lượng ước tính (kWp × PSH(mặt ngang) × 365 × PR × hệ số hướng/góc nghiêng).
    Hệ số hướng dùng mô hình bầu trời quang để so sánh TƯƠNG ĐỐI giữa các hướng; chưa xét bóng che thực tế.
 
 ## Catalog & giá

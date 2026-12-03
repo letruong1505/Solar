@@ -1,0 +1,316 @@
+{
+  "summary": {
+    "project": "Nhà phố 10 kWp (khí hậu tự lấy theo toạ độ)",
+    "module": "Generic Mono PERC 550 550Wp",
+    "modules": 18,
+    "inverter": "1 × Generic 1P 8kW 2MPPT 8kW",
+    "dc_kwp": 9.9,
+    "ac_kw": 8,
+    "dc_ac_ratio": 1.24,
+    "modules_per_string": 9,
+    "strings": 2,
+    "string_voc_cold_v": 462.2,
+    "string_vmp_stc_v": 376.2,
+    "string_range_modules": "3–11",
+    "dc_cable_mm2": 4,
+    "ac_cable_mm2": 10,
+    "annual_yield_kwh": 14642,
+    "psh_kwh_m2_day": 5.036,
+    "tmin_c": 12.7,
+    "tmax_c": 43.5,
+    "mppt_allocation": [
+      [
+        1,
+        1
+      ]
+    ],
+    "module_area_m2": 46.5,
+    "psh_monthly": [
+      4.875,
+      5.557,
+      6.197,
+      5.527,
+      4.971,
+      5.261,
+      4.628,
+      5.096,
+      4.761,
+      4.466,
+      4.361,
+      4.729
+    ],
+    "monthly_kwh": [
+      1205,
+      1240,
+      1531,
+      1322,
+      1228,
+      1258,
+      1144,
+      1259,
+      1139,
+      1104,
+      1043,
+      1169
+    ],
+    "lat": 10.78,
+    "lon": 106.7,
+    "utc_offset": 7.0,
+    "tilt_deg": 15,
+    "azimuth_deg": 150,
+    "orientation_factor": 1.0066,
+    "optimal_tilt_deg": 10,
+    "orientation_loss_pct": 0.7,
+    "sun_noon_elev_summer_deg": 77.3,
+    "sun_noon_elev_winter_deg": 55.8,
+    "sun_noon_elev_equinox_deg": 78.8,
+    "day_length_summer_h": 12.63,
+    "day_length_winter_h": 11.37
+  },
+  "currency": "USD",
+  "total": null,
+  "warnings": [],
+  "assumptions": [
+    "Không cần cầu chì string vì ≤2 string song song trên mỗi MPPT.",
+    "Bố trí portrait, tối đa 9 tấm/hàng, khe giữa các tấm 20mm.",
+    "Nhiệt độ pin = Tmôi trường + 30°C; Voc/Vmp hiệu chỉnh bằng hệ số nhiệt Voc.",
+    "Sụt áp tính cho đồng ở 70°C; dòng cho phép của cáp là giá trị tham khảo, cần đối chiếu TCVN/IEC 60364-5-52 & IEC 62548.",
+    "Dòng cáp ≥ 1.25×Isc (DC); ≥ 1.25×In inverter (AC).",
+    "Số lượng giá đỡ tính theo hình học đơn giản (hàng đều, 2 thanh ray/hàng), chưa xét tải gió/kết cấu mái.",
+    "Sản lượng = kWp × PSH(mặt ngang) × 365 × PR × hệ số hướng/góc nghiêng 1.007 (tilt 15°, hướng 150°; mô hình bầu trời quang, chỉ có giá trị so sánh tương đối).",
+    "Mái dốc: góc nghiêng & hướng pin lấy theo độ dốc và hướng mái.",
+    "Khí hậu theo toạ độ: NASA POWER 2021–2023 tại (10.78, 106.70): PSH 5.04, Tmin 14.7°C, Tmax 41.5°C (thiết kế ±2°C)."
+  ],
+  "lines": [
+    {
+      "category": "1. Thiết bị chính",
+      "item": "Tấm pin PV",
+      "description": "Generic Mono PERC 550 550Wp",
+      "qty": 18,
+      "unit": "tấm",
+      "unit_price": null,
+      "total": null,
+      "notes": "2 string × 9 tấm"
+    },
+    {
+      "category": "1. Thiết bị chính",
+      "item": "Inverter hoà lưới",
+      "description": "Generic 1P 8kW 2MPPT 8kW",
+      "qty": 1,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": "1 pha, 2 MPPT"
+    },
+    {
+      "category": "2. Cáp & đầu nối DC",
+      "item": "Cáp DC solar (đỏ, +)",
+      "description": "PV1-F 1×4mm² 1.5kV DC, chống UV",
+      "qty": 50,
+      "unit": "m",
+      "unit_price": null,
+      "total": null,
+      "notes": "sụt áp ~0.94%"
+    },
+    {
+      "category": "2. Cáp & đầu nối DC",
+      "item": "Cáp DC solar (đen, −)",
+      "description": "PV1-F 1×4mm² 1.5kV DC, chống UV",
+      "qty": 50,
+      "unit": "m",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "2. Cáp & đầu nối DC",
+      "item": "Đầu nối MC4 (cặp đực/cái)",
+      "description": "MC4 tương thích cáp 4mm², 1500V DC",
+      "qty": 4,
+      "unit": "cặp",
+      "unit_price": null,
+      "total": null,
+      "notes": "2 cặp/string: đầu mảng + đầu inverter"
+    },
+    {
+      "category": "2. Cáp & đầu nối DC",
+      "item": "Dụng cụ bấm MC4",
+      "description": "Kìm bấm + cờ lê MC4",
+      "qty": 1,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "3. Bảo vệ DC",
+      "item": "Chống sét lan truyền DC (SPD Type II)",
+      "description": "SPD DC Type II, Ucpv ≥ 600V, 2P",
+      "qty": 2,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": "1 bộ / MPPT đang dùng"
+    },
+    {
+      "category": "4. AC & bảo vệ AC",
+      "item": "Cáp AC",
+      "description": "Cu/XLPE/PVC 3C×10mm²",
+      "qty": 15,
+      "unit": "m",
+      "unit_price": null,
+      "total": null,
+      "notes": "I = 34.8A/inverter, sụt áp ~0.97%"
+    },
+    {
+      "category": "4. AC & bảo vệ AC",
+      "item": "MCB/MCCB AC cho inverter",
+      "description": "2P 50A, đường cong C",
+      "qty": 1,
+      "unit": "cái",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "4. AC & bảo vệ AC",
+      "item": "Chống dòng rò (RCD)",
+      "description": "RCD 2P 50A 30mA — Type A (Type B nếu nhà sản xuất inverter yêu cầu)",
+      "qty": 1,
+      "unit": "cái",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "4. AC & bảo vệ AC",
+      "item": "Chống sét lan truyền AC (SPD Type II)",
+      "description": "SPD AC Type II 2P, Uc ≥ 275/440V",
+      "qty": 1,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "4. AC & bảo vệ AC",
+      "item": "Tủ điện AC",
+      "description": "Vỏ tủ IP65 kèm thanh cái/ray DIN",
+      "qty": 1,
+      "unit": "cái",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "5. Giá đỡ",
+      "item": "Thanh ray nhôm",
+      "description": "Ray nhôm 4.2m",
+      "qty": 11,
+      "unit": "thanh",
+      "unit_price": null,
+      "total": null,
+      "notes": "2 hàng, tổng ~42m (+5% hao hụt)"
+    },
+    {
+      "category": "5. Giá đỡ",
+      "item": "Nối ray",
+      "description": "Bộ nối ray kèm bulong",
+      "qty": 8,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "5. Giá đỡ",
+      "item": "Chân L / kẹp tôn",
+      "description": "Chân L nhôm + vít tự khoan có gioăng EPDM",
+      "qty": 48,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": "khoảng cách ≤ 1.0m"
+    },
+    {
+      "category": "5. Giá đỡ",
+      "item": "Kẹp giữa",
+      "description": "Kẹp giữa tấm pin (khung ~30–35mm)",
+      "qty": 32,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "5. Giá đỡ",
+      "item": "Kẹp biên",
+      "description": "Kẹp biên tấm pin (khung ~30–35mm)",
+      "qty": 8,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "6. Nối đất & phụ kiện",
+      "item": "Lug nối đất khung/ray",
+      "description": "1 cái/hàng",
+      "qty": 2,
+      "unit": "cái",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "6. Nối đất & phụ kiện",
+      "item": "Cáp nối đất",
+      "description": "Cu 1×16mm² vàng-xanh",
+      "qty": 20,
+      "unit": "m",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "6. Nối đất & phụ kiện",
+      "item": "Cọc tiếp địa",
+      "description": "Cọc thép mạ đồng Φ16 L=2.4m kèm kẹp",
+      "qty": 1,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": "Đo điện trở nối đất & kiểm tra theo quy chuẩn địa phương"
+    },
+    {
+      "category": "6. Nối đất & phụ kiện",
+      "item": "Ống luồn/máng cáp",
+      "description": "Ống HDPE/PVC chống UV hoặc máng cáp",
+      "qty": 40,
+      "unit": "m",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "6. Nối đất & phụ kiện",
+      "item": "Phụ kiện đi dây",
+      "description": "Dây rút chống UV, ống co nhiệt, đầu cos",
+      "qty": 1,
+      "unit": "lô",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    },
+    {
+      "category": "6. Nối đất & phụ kiện",
+      "item": "Nhãn cảnh báo",
+      "description": "Nhãn cảnh báo DC/AC, sơ đồ một sợi",
+      "qty": 1,
+      "unit": "bộ",
+      "unit_price": null,
+      "total": null,
+      "notes": ""
+    }
+  ]
+}

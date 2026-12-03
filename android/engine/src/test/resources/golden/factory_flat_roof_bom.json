@@ -15,6 +15,9 @@
     "dc_cable_mm2": 10,
     "ac_cable_mm2": 35,
     "annual_yield_kwh": 142803,
+    "psh_kwh_m2_day": 4.8,
+    "tmin_c": 18,
+    "tmax_c": 37,
     "mppt_allocation": [
       [
         2,

@@ -86,7 +86,14 @@ def _spread(total: int, parts: int) -> list[int]:
     return [base + (1 if i < extra else 0) for i in range(parts)]
 
 
+def _require_climate(site: Site) -> None:
+    missing = [k for k in ("tmin_c", "tmax_c", "psh") if getattr(site, k) is None]
+    if missing:
+        raise DesignError(f"Thiếu {', '.join(missing)}: nhập tay hoặc dùng climate.resolve_site() để lấy theo toạ độ.")
+
+
 def design_for(module: PVModule, inv: Inverter, project: Project) -> Design:
+    _require_climate(project.site)
     sp = project.system
     if inv.phases != sp.phases:
         raise DesignError(f"{inv.id}: số pha ({inv.phases}) khác yêu cầu ({sp.phases})")

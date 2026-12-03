@@ -144,6 +144,13 @@ fun buildBom(d: Design, project: Project, cat: Catalog): BomResult {
             "(tilt ${f(rep.tilt, 0)}°, hướng ${f(rep.azimuth, 0)}°; mô hình bầu trời quang, chỉ có giá trị so sánh tương đối)."
         if (project.layout.roofType != "flat") assumptions += "Mái dốc: góc nghiêng & hướng pin lấy theo độ dốc và hướng mái."
     }
+    val site = project.site
+    val pr = project.system.performanceRatio
+    val monthlyKwh = site.pshMonthly?.takeIf { it.isNotEmpty() }?.let { psh ->
+        psh.mapIndexed { i, p -> Math.rint(d.kwp * p * Solar.MONTH_LEN[i] * pr * factor).toLong() }
+    }
+    val annualKwh = monthlyKwh?.sum() ?: Math.rint(d.annualKwh(site, pr, factor)).toLong()
+    if (site.climateNote.isNotEmpty()) assumptions += "Khí hậu theo toạ độ: ${site.climateNote}."
     val summary = linkedMapOf<String, Any>(
         "project" to project.name,
         "module" to m.label,
@@ -159,10 +166,17 @@ fun buildBom(d: Design, project: Project, cat: Catalog): BomResult {
         "string_range_modules" to "${d.limits.nMin}–${d.limits.nMax}",
         "dc_cable_mm2" to dcSize,
         "ac_cable_mm2" to acSize,
-        "annual_yield_kwh" to Math.round(d.annualKwh(project.site, project.system.performanceRatio, factor)),
+        "annual_yield_kwh" to annualKwh,
+        "psh_kwh_m2_day" to pyRound(site.psh!!, 3),
+        "tmin_c" to site.tminC!!,
+        "tmax_c" to site.tmaxC!!,
         "mppt_allocation" to d.stringsPerMppt,
         "module_area_m2" to Math.round(d.nModules * m.lengthMm * m.widthMm / 1e6 * 10) / 10.0,
     )
+    if (monthlyKwh != null) {
+        summary["psh_monthly"] = site.pshMonthly!!
+        summary["monthly_kwh"] = monthlyKwh
+    }
     summary.putAll(solarSummary)
     return BomResult(lines, summary, assumptions, warnings, cat.currency)
 }
