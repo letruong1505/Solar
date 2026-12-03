@@ -25,6 +25,7 @@ class BomResult:
     assumptions: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     currency: str = "USD"
+    details: dict = field(default_factory=dict)  # số liệu kiểm tra cho báo cáo kỹ thuật
 
     @property
     def total(self) -> Optional[float]:
@@ -200,7 +201,13 @@ def build_bom(design: Design, project: Project, cat: Catalog) -> BomResult:
         summary["psh_monthly"] = site.psh_monthly
         summary["monthly_kwh"] = monthly_kwh
     summary.update(solar_summary)
-    return BomResult(lines, summary, assumptions, warnings, cat.currency)
+    details = {
+        "dc_drop_pct": dc_pct, "dc_cable_mm2": dc_size, "dc_max_drop_pct": cab.max_dc_drop_pct,
+        "ac_drop_pct": ac_pct, "ac_cable_mm2": ac_size, "ac_max_drop_pct": cab.max_ac_drop_pct,
+        "ac_current_a": i_ac, "ac_breaker_a": brk, "ac_cores": cores,
+        "dc_spd_ucpv": ucpv, "dc_cable_length_m": cab.dc_length_m, "ac_cable_length_m": cab.ac_length_m,
+    }
+    return BomResult(lines, summary, assumptions, warnings, cat.currency, details)
 
 
 def _mounting(add, d: Design, project: Project, assumptions: list[str]) -> None:

@@ -9,6 +9,7 @@ from .bom import build_bom
 from .catalog import Catalog
 from .export import EXPORTERS
 from . import solar
+from .report import build_report, html_to_pdf
 from .climate import ClimateError, fetch_climate, resolve_site
 from .project_io import load_project
 from .sizing import DesignError, auto_design
@@ -57,6 +58,32 @@ def cmd_catalog(a) -> int:
     print("Inverter:")
     for i in cat.inverters.values():
         print(f"  {i.id:12} {i.label} ({i.phases}P)")
+    return 0
+
+
+def cmd_report(a) -> int:
+    cat = Catalog.load(a.catalog)
+    project = load_project(a.project)
+    try:
+        project.site = resolve_site(project.site, use_cache=not a.refresh)
+        design = auto_design(project, cat)
+        bom = build_bom(design, project, cat)
+    except (DesignError, ClimateError, ValueError, KeyError) as e:
+        print(f"Lỗi thiết kế: {e}", file=sys.stderr)
+        return 2
+    rep = solar.analyze(project.site, project.array)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    stem = Path(a.project).stem
+    html_path = out / f"{stem}_report.html"
+    html_path.write_text(build_report(project, design, bom, rep), encoding="utf-8")
+    print(f"✔ {html_path}")
+    if not a.no_pdf:
+        try:
+            print(f"✔ {html_to_pdf(html_path, out / f'{stem}_report.pdf')}")
+        except RuntimeError as e:
+            print(f"⚠ {e}", file=sys.stderr)
+            return 3
     return 0
 
 
@@ -119,6 +146,12 @@ def main(argv=None) -> int:
     d.set_defaults(fn=cmd_design)
     sub.add_parser("catalog", help="liệt kê catalog").set_defaults(fn=cmd_catalog)
     d.add_argument("--refresh", action="store_true", help="bỏ cache, tải lại dữ liệu khí hậu")
+    rp = sub.add_parser("report", help="báo cáo kỹ thuật (HTML + PDF)")
+    rp.add_argument("project")
+    rp.add_argument("-o", "--out", default="out")
+    rp.add_argument("--no-pdf", action="store_true", help="chỉ xuất HTML")
+    rp.add_argument("--refresh", action="store_true")
+    rp.set_defaults(fn=cmd_report)
     cl = sub.add_parser("climate", help="tra PSH & nhiệt độ cực trị theo toạ độ (NASA POWER)")
     cl.add_argument("lat", type=float)
     cl.add_argument("lon", type=float)
