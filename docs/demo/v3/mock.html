@@ -1,0 +1,121 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><style>
+:root{--navy:#1B2A56;--blue:#4A8BC2;--bg:#F4F7FB;--line:#DCE5F0;--ink:#1d2433;--mut:#66758a;--green:#1F7A3D;--amber:#E0A92E;--ai:#6B4FD8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Noto Sans","DejaVu Sans",Arial,sans-serif;background:#d9e2ee;padding:36px 40px;width:max-content}
+.grid{display:grid;grid-template-columns:repeat(3,372px);gap:40px 44px}
+.cap{font-weight:700;color:var(--navy);font-size:15px;margin-bottom:12px;padding-left:6px}.cap span{display:inline-block;background:var(--navy);color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-size:12px;margin-right:8px}
+.ph{width:372px;height:760px;border-radius:40px;border:9px solid #0f1626;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 14px 34px rgba(15,22,38,.28)}
+.top{background:#fff;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.top .t{font-size:17px;font-weight:700;color:var(--navy)}.top .s{font-size:11.5px;color:var(--mut);margin-top:2px}
+.steps{display:flex;gap:5px;margin-top:10px}.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--blue)}.steps i.ai{background:var(--ai)}
+.body{flex:1;padding:14px 16px;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.h{font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.6px;margin-bottom:8px}
+.fld{margin-bottom:9px}.fld:last-child{margin-bottom:0}.fld small{display:block;font-size:10.5px;color:var(--mut);margin-bottom:3px}
+.in{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;color:var(--ink);background:#fbfdff;display:flex;justify-content:space-between}
+.in em{font-style:normal;color:var(--mut);font-size:11.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.seg{display:flex;background:#eef3f9;border-radius:9px;padding:3px}.seg div{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:7px;color:var(--mut)}.seg div.on{background:#fff;color:var(--navy);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.btn{background:var(--navy);color:#fff;border-radius:12px;padding:13px;text-align:center;font-size:14px;font-weight:700}
+.btn.ai{background:var(--ai)}.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.dock{padding:12px 16px 16px;background:#fff;border-top:1px solid var(--line);display:flex;gap:10px}.dock .btn{flex:1}
+.file{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}.file:last-child{border:0}
+.fi{width:34px;height:34px;border-radius:8px;background:#EAF2F9;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}.file b{display:block;font-size:12.5px;color:var(--ink)}.file span{font-size:10.5px;color:var(--mut)}
+.ok{margin-left:auto;color:var(--green);font-weight:700;font-size:11px}
+.drop{border:2px dashed #aac4e4;border-radius:14px;padding:16px;text-align:center;color:var(--navy);font-size:12.5px;background:#f6faff}.drop b{display:block;font-size:14px;margin:4px 0}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.chip{font-size:11px;padding:4px 10px;border-radius:12px;background:#EAF2F9;color:var(--navy)}
+.ai-b{background:linear-gradient(135deg,#f3effe,#eaf2f9);border:1px solid #d7cdf7;border-radius:14px;padding:12px 14px}
+.ai-b .h{color:var(--ai)}
+.step{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;padding:7px 0}.dot{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;background:var(--green)}
+.dot.run{background:var(--ai)}.dot.wait{background:#c3cddb}.step small{display:block;color:var(--mut);font-size:10.5px}
+.q{background:#fff7e6;border-left:4px solid var(--amber);border-radius:6px;padding:9px 11px;font-size:12px;line-height:1.45}
+.q .a{display:flex;gap:7px;margin-top:8px}.q .a div{flex:1;text-align:center;border:1px solid #e6c777;border-radius:8px;padding:6px 0;font-size:11.5px;background:#fff}.q .a .on{background:var(--amber);color:#fff;font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px}.kv span{color:var(--mut)}.kv b{color:var(--ink);text-align:right}
+.lst{font-size:12px;line-height:1.5;color:var(--ink);padding-left:16px}.lst li{margin-bottom:3px}
+.tag{display:inline-block;font-size:10px;font-weight:700;border-radius:8px;padding:2px 7px;color:#fff;background:var(--ai);vertical-align:1px}
+.tabsb{display:flex;border-top:1px solid var(--line);background:#fff}.tabsb div{flex:1;text-align:center;padding:9px 0 12px;font-size:10.5px;color:#8392a6}.tabsb div.on{color:var(--navy);font-weight:700}.tabsb span{display:block;font-size:18px;margin-bottom:1px}
+.item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.item .fi{width:42px;height:42px;font-size:20px}.item b{font-size:13.5px;color:var(--navy);display:block}.item span{font-size:11px;color:var(--mut)}.item i{margin-left:auto;color:var(--blue);font-style:normal;font-size:20px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 4px;text-align:center}.kpi b{display:block;color:var(--navy);font-size:16px}.kpi span{font-size:10px;color:var(--mut)}
+.img{flex:1;background:#0e1730 center/cover no-repeat;position:relative}
+.ov{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.96);border-radius:14px;padding:11px 13px;font-size:12px}
+.sw{display:flex;align-items:center;justify-content:space-between;background:#fff;border:2px solid var(--blue);border-radius:14px;padding:12px 14px;font-weight:700;color:var(--navy);font-size:13.5px}
+.tg{width:46px;height:26px;border-radius:13px;background:var(--green);position:relative}.tg:after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:12px}td{padding:6px 2px;border-bottom:1px solid var(--line)}.r{text-align:right;white-space:nowrap}.g td{background:#EAF2F9;font-weight:700;color:var(--navy);padding:6px}
+.tot{background:var(--navy);color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;font-weight:700;font-size:14.5px}
+</style><body><div class="grid">
+
+<div><div class="cap"><span>1</span>Thông tin công trình</div><div class="ph">
+<div class="top"><div class="t">Dự án mới</div><div class="s">Bước 1/4 · Thông tin đầu vào</div><div class="steps"><i class="on"></i><i></i><i></i><i></i></div></div>
+<div class="body">
+<div class="card"><div class="h">KHÁCH HÀNG</div>
+<div class="fld"><small>Tên khách hàng</small><div class="in">Anh Bắc</div></div>
+<div class="fld"><small>Địa chỉ công trình</small><div class="in">Vân Tụ, Yên Thành, Nghệ An</div></div></div>
+<div class="card"><div class="h">VỊ TRÍ &amp; HƯỚNG MÁI</div>
+<div class="two fld"><div><small>Vĩ độ</small><div class="in">18.9225</div></div><div><small>Kinh độ</small><div class="in">105.4003</div></div></div>
+<div class="two fld"><div class="btn ghost" style="padding:8px;font-size:12px">📍 Vị trí hiện tại</div><div class="btn ghost" style="padding:8px;font-size:12px">🗺️ Bản đồ</div></div>
+<div class="two fld"><div><small>Hướng mặt mái PV</small><div class="in">225° <em>Tây Nam</em></div></div><div><small>Độ dốc mái</small><div class="in">32°</div></div></div></div>
+<div class="card"><div class="h">NHU CẦU</div>
+<div class="fld"><small>Phương án cần Claude đề xuất</small><div class="seg"><div class="on">Cả hai</div><div>Có pin</div><div>Không pin</div></div></div>
+<div class="fld"><small>Điện tiêu thụ / tháng</small><div class="in">475 <em>kWh</em></div></div></div>
+</div>
+<div class="dock"><div class="btn">Tiếp: Đính kèm bản vẽ →</div></div></div></div>
+
+<div><div class="cap"><span>2</span>Đính kèm bản vẽ nhà</div><div class="ph">
+<div class="top"><div class="t">Bản vẽ &amp; hình ảnh</div><div class="s">Bước 2/4 · Claude đọc bản vẽ để bố trí</div><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+<div class="body">
+<div class="drop">📎<b>Chọn hoặc chụp bản vẽ</b>PDF · ảnh · CAD xuất PDF<div class="chips" style="justify-content:center"><span class="chip">Mặt bằng mái</span><span class="chip">Mặt cắt</span><span class="chip">Mặt bằng tầng 1</span></div></div>
+<div class="card"><div class="h">ĐÃ ĐÍNH KÈM (3)</div>
+<div class="file"><div class="fi">📐</div><div><b>Mat-bang-mai.pdf</b><span>2 trang · 1,4 MB</span></div><div class="ok">✓</div></div>
+<div class="file"><div class="fi">🏠</div><div><b>Mat-cat-A-A.jpg</b><span>Mặt cắt, cao nóc +6.25</span></div><div class="ok">✓</div></div>
+<div class="file"><div class="fi">📷</div><div><b>Anh-san-phoi.jpg</b><span>Khu đặt inverter &amp; pin</span></div><div class="ok">✓</div></div></div>
+<div class="card"><div class="h">GHI CHÚ CHO CLAUDE</div><div class="in" style="min-height:62px;font-size:12px;color:var(--ink);line-height:1.45">Đặt thiết bị ở sân giặt (P.10), gần tủ điện tổng. Mái ngói, dốc 32°, tránh bóng ống khói.</div></div>
+</div>
+<div class="dock"><div class="btn ghost">← Quay lại</div><div class="btn ai">✨ Phân tích</div></div></div></div>
+
+<div><div class="cap"><span>3</span>Claude đang phân tích</div><div class="ph">
+<div class="top"><div class="t">Claude đang làm việc</div><div class="s">Bước 3/4 · khoảng 1–2 phút</div><div class="steps"><i class="on"></i><i class="on"></i><i class="ai"></i><i></i></div></div>
+<div class="body">
+<div class="ai-b"><div class="h">✨ TIẾN TRÌNH</div>
+<div class="step"><div class="dot">✓</div><div>Đọc bản vẽ mái &amp; mặt cắt<small>Mái dốc 2 phía 17,4 × 7,5 m, nóc +6.25</small></div></div>
+<div class="step"><div class="dot">✓</div><div>Tra khí hậu theo toạ độ<small>PSH 3,94 · Tmin 4,0 · Tmax 43,2 °C</small></div></div>
+<div class="step"><div class="dot">✓</div><div>Tính góc mặt trời &amp; che bóng<small>Mặt TN 225°, hệ số hướng 0,987</small></div></div>
+<div class="step"><div class="dot run">…</div><div>Bố trí tấm pin trên mái<small>Thử 2 hàng × 5 tấm ngang</small></div></div>
+<div class="step"><div class="dot wait"></div><div>Chọn thiết bị &amp; vị trí đặt, PCCC</div></div>
+<div class="step"><div class="dot wait"></div><div>Kiểm tra string, dây, báo giá</div></div></div>
+<div class="q"><b>Claude cần xác nhận</b><br>Bản vẽ ghi 2 vị trí đặt inverter. Anh Bắc muốn đặt ở sân giặt (P.10) hay cạnh tủ điện tổng?
+<div class="a"><div class="on">Sân giặt P.10</div><div>Cạnh tủ TDT</div></div></div>
+</div>
+<div class="dock"><div class="btn ghost">Huỷ</div><div class="btn ai" style="opacity:.55">Đang xử lý…</div></div></div></div>
+
+<div><div class="cap"><span>4</span>Phương án Claude đề xuất</div><div class="ph">
+<div class="top"><div class="t">Duyệt phương án <span class="tag">AI</span></div><div class="s">Bước 4/4 · kỹ sư kiểm tra trước khi xuất hồ sơ</div><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+<div class="body" style="gap:10px">
+<div class="card"><div class="h">BỐ TRÍ TẤM PIN TRÊN MÁI</div><svg viewBox="-22 -26 305 128" width="100%"><rect x="0" y="0" width="261.0" height="66.3" fill="#f3d9cf" stroke="#a6492f" stroke-width="1.5"/>
+<line x1="0" y1="0" x2="261.0" y2="0" stroke="#a6492f" stroke-width="3"/><text x="130.5" y="-8" font-size="9" text-anchor="middle" fill="#7a3a28">NÓC MÁI</text><rect x="40.6" y="7.5" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="76.6" y="7.5" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="112.6" y="7.5" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="148.7" y="7.5" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="184.7" y="7.5" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="40.6" y="24.8" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="76.6" y="24.8" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="112.6" y="24.8" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="148.7" y="24.8" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/><rect x="184.7" y="24.8" width="35.7" height="17.0" rx="1.5" fill="#1b3a73" stroke="#9db8e6" stroke-width=".8"/>
+<text x="130.5" y="80.3" font-size="9" text-anchor="middle" fill="#1B2A56">17,4 m</text>
+<text x="-8" y="33.15" font-size="9" text-anchor="middle" fill="#1B2A56" transform="rotate(-90 -8 33.15)">dốc 4,42 m</text>
+<text x="130.5" y="94.3" font-size="9" text-anchor="middle" fill="#1F7A3D" font-weight="bold">▼ mép mái · hướng Tây Nam 225°</text></svg>
+<div class="seg" style="margin-top:6px"><div class="on">Có pin · 10 tấm</div><div>Không pin · 7 tấm</div></div></div>
+<div class="card"><div class="kv"><span>Công suất</span><b>6,2 kWp (10 × 620 Wp)</b><span>Inverter</span><b>Hybrid 6 kW, 2 MPPT</b><span>String</span><b>2 × 5 tấm · Voc lạnh 285 V</b><span>Pin lưu trữ</span><b>LFP 16 kWh</b></div></div>
+<div class="card"><div class="h">LÝ DO &amp; LƯU Ý</div><ul class="lst"><li>Mặt TN lệch tối ưu 5,3%, chấp nhận được</li><li>Chừa 0,5 m cách nóc và mép mái</li><li>⚠ Cần khảo sát kết cấu xà gồ trước khi chốt</li></ul></div>
+</div>
+<div class="dock"><div class="btn ghost">Yêu cầu sửa</div><div class="btn">✓ Duyệt &amp; tạo</div></div></div></div>
+
+<div><div class="cap"><span>5</span>Bộ hồ sơ &amp; 3D</div><div class="ph">
+<div class="top"><div class="t">AN HOUSE – Anh Bắc</div><div class="s">Bộ hồ sơ khách hàng · V1.0</div></div>
+<div class="body" style="gap:10px">
+<div class="kpi"><div><b>6,2 kWp</b><span>10 tấm</span></div><div><b>7.044</b><span>kWh/năm</span></div><div><b>140,5 tr</b><span>sơ bộ</span></div></div>
+<div class="item"><div class="fi">📄</div><div><b>Hồ sơ kỹ thuật</b><span>PDF 6 trang</span></div><i>›</i></div>
+<div class="item"><div class="fi">🧯</div><div><b>3D bố trí Pin &amp; PCCC</b><span>Xoay trên điện thoại</span></div><i>›</i></div>
+<div class="item"><div class="fi">🏠</div><div><b>3D pin trên mái</b><span>Hướng &amp; bóng nắng theo giờ</span></div><i>›</i></div>
+<div class="item"><div class="fi">💰</div><div><b>Báo giá sơ bộ</b><span>Tick có / không pin lưu trữ</span></div><i>›</i></div>
+<div class="q" style="font-size:11px">⚠ 3 dòng giá phương án không lưu trữ là giá giả định, cần xác nhận.</div>
+</div>
+<div class="dock"><div class="btn ghost">📥 Lưu về máy</div><div class="btn">📤 Gửi Zalo</div></div></div></div>
+
+<div><div class="cap"><span>6</span>Xem 3D &amp; báo giá</div><div class="ph">
+<div class="top"><div class="t">3D pin trên mái</div><div class="s">Tây Nam 225° · dốc 32° · tháng 12, 10:00</div></div>
+<div class="img" style="background-image:url(roof3d.png)"><div class="ov"><input type="range" value="40" style="width:100%"><div class="two" style="margin-top:8px"><div class="seg"><div class="on">🔋 Có</div><div>Không</div></div><div class="seg"><div class="on">Nhãn</div><div>Xoay</div></div></div></div></div>
+<div class="tabsb"><div><span>📄</span>Hồ sơ</div><div><span>🧯</span>PCCC</div><div class="on"><span>🏠</span>Mái</div><div><span>💰</span>Báo giá</div></div></div></div>
+
+</div></body></html>
