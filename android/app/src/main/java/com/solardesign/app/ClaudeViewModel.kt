@@ -15,7 +15,7 @@ import solardesign.*
 import java.io.File
 import kotlin.concurrent.thread
 
-enum class ClaudeScreen { ATTACH, PROGRESS, REVIEW, DONE }
+enum class ClaudeScreen { INFO, ATTACH, PROGRESS, REVIEW, DONE, QUICK }
 
 /** Luồng "Claude phân tích bản vẽ": đính kèm → tiến trình → duyệt phương án → dựng hồ sơ (zip). Khoá API nằm trên máy chủ. */
 class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
@@ -24,7 +24,7 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
     private var runner: AnalysisRunner? = null
     private var base: InputState? = null
 
-    var screen by mutableStateOf<ClaudeScreen?>(null)
+    var screen by mutableStateOf(ClaudeScreen.INFO)
         private set
     var serverUrl by mutableStateOf(prefs.getString("server_url", "") ?: "")
     var serverToken by mutableStateOf(prefs.getString("server_token", "") ?: "")
@@ -58,7 +58,13 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
         if (serverUrl.isBlank()) showSettings = true
     }
 
-    fun close() { runner?.cancel(); screen = null; busy = false }
+    fun close() { runner?.cancel(); screen = ClaudeScreen.INFO; busy = false }
+    fun openQuick() { screen = ClaudeScreen.QUICK }
+    var tab by mutableStateOf(0)
+    var pkgDir by mutableStateOf<File?>(null)
+        private set
+    /** Tìm tệp trong bộ hồ sơ đã giải nén theo tiền tố tên (01-, 02-, 03-, 04-Bao-gia.html). */
+    fun pkgFile(prefix: String, ext: String): File? = pkgDir?.listFiles()?.firstOrNull { it.name.startsWith(prefix) && it.name.endsWith(ext) }
     fun backToAttach() { runner?.cancel(); busy = false; screen = ClaudeScreen.ATTACH }
 
     fun addUris(uris: List<Uri>) {
@@ -89,7 +95,7 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
         val i = base ?: throw IllegalStateException("Chưa có thông số công trình")
         fun d(s: String) = s.replace(',', '.').toDoubleOrNull()
         return ServerProject.build(
-            name = i.name, lat = d(i.lat), lon = d(i.lon), azimuthDeg = i.azimuth?.toDouble(), tiltDeg = d(i.tiltDeg),
+            name = customerName.ifBlank { i.name }, lat = d(i.lat), lon = d(i.lon), azimuthDeg = i.azimuth?.toDouble(), tiltDeg = d(i.tiltDeg),
             roofType = i.roofType, phases = i.phases, monthlyKwh = d(monthlyKwh), customerName = customerName, address = address)
     }
 
@@ -128,7 +134,13 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val bytes = client().buildPackage(proj, quoteMode)
                 val f = File(dir, "bo-ho-so.zip").also { it.writeBytes(bytes) }
-                main.post { zipFile = f; busy = false; screen = ClaudeScreen.DONE }
+                val out = File(dir, "bo-ho-so").also { it.deleteRecursively(); it.mkdirs() }
+                java.util.zip.ZipInputStream(f.inputStream()).use { z ->
+                    generateSequence { z.nextEntry }.forEach { e ->
+                        if (!e.isDirectory) File(out, File(e.name).name).outputStream().use { o -> z.copyTo(o) }
+                    }
+                }
+                main.post { zipFile = f; pkgDir = out; tab = 0; busy = false; screen = ClaudeScreen.DONE }
             } catch (e: ServerException) { main.post { error = e.message; busy = false }
             } catch (e: Exception) { main.post { error = "Lỗi: ${e.message}"; busy = false } }
         }

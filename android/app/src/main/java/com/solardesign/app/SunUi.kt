@@ -55,7 +55,8 @@ fun LocationSection(vm: SolarViewModel) {
         OutlinedButton(onClick = {
             if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) fill()
             else launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-        }) { Text("📍 Dùng vị trí hiện tại") }
+        }, modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Ui.Line)) { Text("📍 Vị trí hiện tại", color = Ui.Navy) }
         vm.locationMessage?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
     }
 }

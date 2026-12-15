@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import solardesign.BomLine
 
 class MainActivity : ComponentActivity() {
@@ -26,15 +28,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    if (claude.screen != null) {
-                        BackHandler { if (claude.screen == ClaudeScreen.ATTACH) claude.close() else claude.backToAttach() }
-                        ClaudeHost(claude)
-                    } else if (vm.result == null) InputScreen(vm, onClaude = { claude.begin(vm.input) }) else {
-                        BackHandler { vm.back() }
-                        ResultScreen(vm)
+            SolarTheme {
+                Surface(Modifier.fillMaxSize(), color = Ui.Bg) {
+                    when (claude.screen) {
+                        ClaudeScreen.INFO -> InfoScreen(vm, claude)
+                        ClaudeScreen.QUICK -> if (vm.result == null) {
+                            BackHandler { claude.close() }
+                            InputScreen(vm, onBack = { claude.close() })
+                        } else {
+                            BackHandler { vm.back() }
+                            ResultScreen(vm)
+                        }
+                        else -> {
+                            BackHandler { if (claude.screen == ClaudeScreen.ATTACH) claude.close() else claude.backToAttach() }
+                            ClaudeHost(claude)
+                        }
                     }
                 }
             }
@@ -42,65 +52,57 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun InputScreen(vm: SolarViewModel, onClaude: () -> Unit) {
+fun InputScreen(vm: SolarViewModel, onBack: () -> Unit) {
     val i = vm.input
-    Scaffold(topBar = { TopAppBar(title = { Text("SolarDesign – Thiết kế PV on-grid") }) }) { pad ->
-        Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    AppScaffold(
+        title = "Thiết kế nhanh", subtitle = "Không dùng Claude · tính BOM hoà lưới tại chỗ",
+        bottom = {
+            GhostButton("← Quay lại", onBack, weight = 0.8f)
+            PrimaryButton(if (vm.loading) "Đang lấy khí hậu…" else "Thiết kế & tạo BOM", vm::design, enabled = !vm.loading, weight = 1.2f)
+        },
+    ) {
+        Section("Công trình") {
             Field("Tên dự án", i.name) { v -> vm.update { copy(name = v) } }
-            Field("Công suất mục tiêu (kWp)", i.targetKwp, number = true) { v -> vm.update { copy(targetKwp = v) } }
-
-            Label("Số pha")
-            Chips(listOf(1 to "1 pha", 3 to "3 pha"), i.phases) { v -> vm.update { copy(phases = v) } }
-
-            Label("Tấm pin")
-            Chips(vm.catalog.modules.values.map { it.id to it.label }, i.moduleId) { v -> vm.update { copy(moduleId = v) } }
-
-            Label("Loại mái")
-            Chips(listOf("metal_sheet" to "Mái tôn", "tile" to "Mái ngói", "flat" to "Mái bằng"), i.roofType) { v -> vm.update { copy(roofType = v) } }
-
-            Label("Hướng đặt tấm")
-            Chips(listOf("portrait" to "Dọc", "landscape" to "Ngang"), i.orientation) { v -> vm.update { copy(orientation = v) } }
-
-            Label("Vị trí nhà & hướng mái")
-            LocationSection(vm)
-            Label("Hướng mặt pin (hướng dốc mái)")
-            Chips(listOf<Pair<Int?, String>>(null to "Tự động", 0 to "Bắc", 45 to "Đ.Bắc", 90 to "Đông", 135 to "Đ.Nam",
-                180 to "Nam", 225 to "T.Nam", 270 to "Tây", 315 to "T.Bắc"), i.azimuth) { v -> vm.update { copy(azimuth = v) } }
-            Field("Góc nghiêng / độ dốc mái (°) – trống = tự tính", i.tiltDeg, number = true) { v -> vm.update { copy(tiltDeg = v) } }
-
+            Field("Công suất mục tiêu", i.targetKwp, number = true, suffix = "kWp") { v -> vm.update { copy(targetKwp = v) } }
+            Label("Số pha"); Seg(listOf(1 to "1 pha", 3 to "3 pha"), i.phases) { v -> vm.update { copy(phases = v) } }
+            Label("Loại mái"); Seg(listOf("metal_sheet" to "Mái tôn", "tile" to "Mái ngói", "flat" to "Mái bằng"), i.roofType) { v -> vm.update { copy(roofType = v) } }
+            Label("Hướng đặt tấm"); Seg(listOf("portrait" to "Dọc", "landscape" to "Ngang"), i.orientation) { v -> vm.update { copy(orientation = v) } }
             Field("Số tấm tối đa mỗi hàng", i.modulesPerRow, number = true) { v -> vm.update { copy(modulesPerRow = v) } }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        }
+        Section("Tấm pin") {
+            Chips(vm.catalog.modules.values.map { it.id to it.label }, i.moduleId) { v -> vm.update { copy(moduleId = v) } }
+        }
+        Section("Vị trí & hướng mái") { SiteFields(vm) }
+        Section("Dây dẫn & khí hậu") {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("Dây DC 1 chiều (m)", i.dcLengthM, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(dcLengthM = v) } }
                 Field("Dây AC (m)", i.acLengthM, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(acLengthM = v) } }
             }
-            Label("Khí hậu (PSH, nhiệt độ thấp/cao nhất)")
-            Chips(listOf(true to "Tự động theo toạ độ", false to "Nhập tay"), i.climateAuto) { v -> vm.update { copy(climateAuto = v) } }
-            if (i.climateAuto) {
-                Text("Lấy dữ liệu NASA POWER 20 năm tại toạ độ nhà (cần internet, lần sau dùng bộ nhớ đệm).",
-                    style = MaterialTheme.typography.labelSmall)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field("Tmin (°C)", i.tminC, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(tminC = v) } }
-                    Field("Tmax (°C)", i.tmaxC, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(tmaxC = v) } }
-                    Field("PSH (h)", i.psh, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(psh = v) } }
-                }
-            }
-            vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onClick = onClaude, modifier = Modifier.fillMaxWidth()) { Text("✨ Claude phân tích bản vẽ & đề xuất phương án") }
-            OutlinedButton(onClick = vm::design, enabled = !vm.loading, modifier = Modifier.fillMaxWidth()) {
-                if (vm.loading) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Đang lấy dữ liệu khí hậu…")
-                } else Text("Thiết kế & tạo BOM")
+            Label("PSH, nhiệt độ thấp/cao nhất")
+            Seg(listOf(true to "Tự động theo toạ độ", false to "Nhập tay"), i.climateAuto) { v -> vm.update { copy(climateAuto = v) } }
+            if (i.climateAuto) Text("Lấy dữ liệu NASA POWER 20 năm tại toạ độ nhà (cần internet, lần sau dùng bộ nhớ đệm).", fontSize = 12.sp, color = Ui.Muted)
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field("Tmin (°C)", i.tminC, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(tminC = v) } }
+                Field("Tmax (°C)", i.tmaxC, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(tmaxC = v) } }
+                Field("PSH (h)", i.psh, number = true, modifier = Modifier.weight(1f)) { v -> vm.update { copy(psh = v) } }
             }
         }
+        vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
+}
+
+/** Vĩ độ/kinh độ + nút vị trí + hướng & độ dốc mái (dùng chung cho màn bước 1 và chế độ nhanh). */
+@Composable
+fun SiteFields(vm: SolarViewModel) {
+    val i = vm.input
+    LocationSection(vm)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Field("Hướng mặt mái PV (°) · ${i.azimuth?.let { azName(it) } ?: "tự động"}", i.azimuth?.toString() ?: "", number = true,
+            placeholder = "tự động", modifier = Modifier.weight(1f)) { v -> vm.update { copy(azimuth = v.trim().toIntOrNull()?.coerceIn(0, 359)) } }
+        Field("Độ dốc mái (°)", i.tiltDeg, number = true, placeholder = "tự tính", modifier = Modifier.weight(1f)) { v -> vm.update { copy(tiltDeg = v) } }
+    }
+    Text("0°=Bắc, 90°=Đông, 180°=Nam, 225°=Tây Nam. Để trống = tự chọn hướng về xích đạo.", fontSize = 11.sp, color = Ui.Muted)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -178,19 +180,3 @@ private fun BomRow(l: BomLine, userPrice: Double?, onPrice: (Double?) -> Unit) {
     }
 }
 
-@Composable fun Label(t: String) = Text(t, style = MaterialTheme.typography.labelLarge)
-
-@Composable
-fun Field(label: String, value: String, modifier: Modifier = Modifier.fillMaxWidth(), number: Boolean = false, onChange: (String) -> Unit) =
-    OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = modifier,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            keyboardType = if (number) androidx.compose.ui.text.input.KeyboardType.Decimal else androidx.compose.ui.text.input.KeyboardType.Text),
-    )
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun <T> Chips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (v, text) -> FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(text) }) }
-    }
