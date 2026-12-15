@@ -1,0 +1,16 @@
+{
+  "name": "AN HOUSE – Anh Bắc, Vân Tụ, Yên Thành",
+  "site": {"name": "Vân Tụ, Yên Thành, Nghệ An", "lat": 18.9225, "lon": 105.4003},
+  "system": {"target_kwp": 6.2, "phases": 1, "module_id": "GEN-620", "storage_kwh": 16, "zero_export": true},
+  "layout": {"roof_type": "tile", "orientation": "portrait", "modules_per_row": 5},
+  "array": {"tilt_deg": 32, "azimuth_deg": 225},
+  "variants": {
+    "storage": {"target_kwp": 6.2, "phases": 1, "module_id": "GEN-620", "storage_kwh": 16, "zero_export": true},
+    "no_storage": {"target_kwp": 4.34, "phases": 1, "module_id": "GEN-620", "storage_kwh": 0, "zero_export": true}
+  },
+  "customer": {"name": "Anh Bắc", "address": "Vân Tụ, Yên Thành, Nghệ An"},
+  "building": {"length_m": 17.4, "width_m": 7.5, "wall_height_m": 3.9, "shape": "gable", "pitch_deg": 32},
+  "room": {"width_m": 3.0, "depth_m": 2.4, "height_m": 3.0, "location": "Sân phơi / giặt (P.10), gần tủ điện chính TDT"},
+  "economics": {"avoided_tariff_vnd_per_kwh": 3000, "monthly_consumption_kwh": 475},
+  "meta": {"date": "12/06/2026", "version": "V1.0", "handover": "trước 01/7/2026"}
+}

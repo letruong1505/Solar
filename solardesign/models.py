@@ -26,6 +26,28 @@ class PVModule:
 
 
 @dataclass(frozen=True)
+class Battery:
+    id: str
+    brand: str
+    model: str
+    nominal_kwh: float  # dung lượng danh định ghi trên nhãn (vd 16)
+    voltage_v: float
+    usable_kwh: Optional[float] = None
+    rated_kwh: Optional[float] = None
+    max_current_a: Optional[float] = None
+    cycles: Optional[int] = None
+    warranty_years: Optional[int] = None
+    weight_kg: Optional[float] = None
+    modules: int = 1
+    module_dims_mm: Optional[list] = None  # [rộng, cao, sâu] mỗi module
+    price: Optional[float] = None
+
+    @property
+    def label(self) -> str:
+        return f"{self.brand} {self.model} {self.nominal_kwh:g}kWh"
+
+
+@dataclass(frozen=True)
 class Inverter:
     id: str
     brand: str
@@ -41,6 +63,9 @@ class Inverter:
     ac_voltage_v: float = 230.0  # 230 (1P, pha-trung tính) hoặc 400 (3P, dây-dây)
     has_dc_switch: bool = True
     price: Optional[float] = None
+    hybrid: bool = False  # inverter hybrid (có cổng pin lưu trữ, backup)
+    backup_kw: Optional[float] = None
+    dims_mm: Optional[list] = None  # [rộng, cao, sâu] dùng cho mô hình 3D
 
     @property
     def label(self) -> str:
@@ -104,6 +129,48 @@ class SystemSpec:
     max_dc_ac_ratio: float = 1.3
     performance_ratio: float = 0.8
     include_rcd: bool = True
+    storage_kwh: float = 0.0  # >0: hệ hybrid có pin lưu trữ (tự chọn inverter hybrid)
+    battery_id: Optional[str] = None
+    zero_export: bool = False  # có CT chống phát ngược
+
+
+@dataclass
+class Customer:
+    name: str = ""
+    address: str = ""
+    phone: str = ""
+    email: str = ""
+
+
+@dataclass
+class Building:
+    """Hình khối nhà cho mô hình 3D mái. Mái dốc: độ dốc lấy theo array.tilt_deg nếu pitch_deg bỏ trống."""
+    length_m: float = 12.0  # dọc theo đường nóc
+    width_m: float = 7.0  # khẩu độ (vuông góc đường nóc)
+    wall_height_m: float = 3.5
+    shape: str = "gable"  # gable (2 mái dốc) | flat (mái bằng)
+    pitch_deg: Optional[float] = None
+    ridge_margin_m: float = 0.5  # chừa cách nóc
+    eave_margin_m: float = 0.5  # chừa cách mép dưới mái
+    side_margin_m: float = 0.5  # chừa cách đầu hồi (căn giữa nếu dư)
+
+
+@dataclass
+class EquipmentRoom:
+    """Phòng/khu đặt inverter + pin (mô hình 3D bố trí & PCCC)."""
+    width_m: float = 3.0  # dọc tường sau
+    depth_m: float = 2.4
+    height_m: float = 3.0
+    location: str = ""  # mô tả vị trí
+    door_x_m: Optional[float] = None  # vị trí cửa trên tường trái (tính theo trục sâu); None = mặc định
+
+
+@dataclass
+class Economics:
+    avoided_tariff_vnd_per_kwh: Optional[float] = None  # giá điện tránh được (đã gồm VAT); None = không tính tiết kiệm
+    self_consumption_storage: float = 0.90
+    self_consumption_no_storage: float = 0.62
+    monthly_consumption_kwh: Optional[float] = None
 
 
 @dataclass
@@ -114,6 +181,13 @@ class Project:
     layout: Layout = field(default_factory=Layout)
     array: ArrayPlane = field(default_factory=ArrayPlane)
     cabling: Cabling = field(default_factory=Cabling)
+    customer: Customer = field(default_factory=Customer)
+    building: Optional[Building] = None
+    room: Optional[EquipmentRoom] = None
+    economics: Economics = field(default_factory=Economics)
+    variants: dict = field(default_factory=dict)  # {"storage": {...system}, "no_storage": {...system}}
+    meta: dict = field(default_factory=dict)  # ngày lập, phiên bản, hạn bàn giao, căn cứ...
+    dossier: dict = field(default_factory=dict)  # nội dung riêng của hồ sơ (facts, ghi chú phụ tải...)
 
 
 @dataclass

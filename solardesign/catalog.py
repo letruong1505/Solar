@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from .models import Inverter, PVModule
+from .models import Battery, Inverter, PVModule
 
 DEFAULT_CATALOG = Path(__file__).parent / "data" / "catalog.json"
 
@@ -15,6 +15,7 @@ class Catalog:
     currency: str = "USD"
     modules: dict[str, PVModule] = field(default_factory=dict)
     inverters: dict[str, Inverter] = field(default_factory=dict)
+    batteries: dict[str, Battery] = field(default_factory=dict)
     bos: dict[str, dict] = field(default_factory=dict)  # ghi đè mô tả/giá cho vật tư phụ
 
     @classmethod
@@ -24,6 +25,7 @@ class Catalog:
             currency=data.get("currency", "USD"),
             modules={m["id"]: PVModule(**m) for m in data.get("modules", [])},
             inverters={i["id"]: Inverter(**i) for i in data.get("inverters", [])},
+            batteries={b["id"]: Battery(**b) for b in data.get("batteries", [])},
             bos=data.get("bos", {}),
         )
 
@@ -34,6 +36,16 @@ class Catalog:
             return self.modules[module_id]
         except KeyError:
             raise KeyError(f"Không có tấm pin '{module_id}' trong catalog") from None
+
+    def battery(self, battery_id: Optional[str]) -> Battery:
+        if not self.batteries:
+            raise KeyError("Catalog chưa có pin lưu trữ")
+        if battery_id is None:
+            return next(iter(self.batteries.values()))
+        try:
+            return self.batteries[battery_id]
+        except KeyError:
+            raise KeyError(f"Không có pin '{battery_id}' trong catalog") from None
 
     def inverter(self, inverter_id: str) -> Inverter:
         try:

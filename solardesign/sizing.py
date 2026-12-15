@@ -160,13 +160,17 @@ def auto_design(project: Project, cat: Catalog) -> Design:
     if project.system.inverter_id:
         return design_for(module, cat.inverter(project.system.inverter_id), project)
     results, errors = [], []
+    want_hybrid = project.system.storage_kwh > 0
     for inv in cat.inverters.values():
+        if inv.hybrid != want_hybrid:
+            continue  # có lưu trữ → chỉ xét inverter hybrid; không lưu trữ → chỉ xét on-grid
         try:
             results.append(design_for(module, inv, project))
         except DesignError as e:
             errors.append(str(e))
     if not results:
-        raise DesignError("Không inverter nào phù hợp:\n  " + "\n  ".join(errors))
+        kind = "hybrid" if want_hybrid else "on-grid"
+        raise DesignError(f"Không inverter {kind} nào phù hợp:\n  " + "\n  ".join(errors))
     results.sort(key=lambda d: (
         abs(d.kwp - project.system.target_kwp) / project.system.target_kwp > 0.10,
         d.n_inverters,

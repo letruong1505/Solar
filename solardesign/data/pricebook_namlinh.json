@@ -1,0 +1,268 @@
+{
+ "company": {
+  "name": "CÔNG TY TNHH GIẢI PHÁP & ỨNG DỤNG CÔNG NGHỆ NAM LINH",
+  "short": "NAM LINH",
+  "slogan": "Giải pháp năng lượng mặt trời trọn gói",
+  "address": "Hùng Châu – Nghệ An",
+  "phone": "0906.027.657",
+  "email": "namlinh.educenter@gmail.com",
+  "logo": "brand/namlinh-logo.jpg"
+ },
+ "currency": "VND",
+ "vat_note": "Đơn giá đã bao gồm VAT, theo bảng báo giá mẫu của Nam Linh.",
+ "_note": "Bảng giá lấy từ báo giá mẫu BBG-AnhBac-Hybrid-Co.Lưu.Tru. Dòng verified=false là giá GIẢ ĐỊNH, phải xác nhận trước khi gửi khách.",
+ "groups": [
+  {
+   "id": "I",
+   "title": "THIẾT BỊ CHÍNH",
+   "lines": [
+    {
+     "id": "inv_hybrid",
+     "item": "Inverter hybrid 6K 1 pha",
+     "spec": "Hybrid 6 kW, 1 pha, 2 MPPT, có cổng pin & backup",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 23700000,
+     "when": "storage",
+     "verified": true
+    },
+    {
+     "id": "inv_ongrid",
+     "item": "Inverter hoà lưới 5K 1 pha (Zero Export)",
+     "spec": "On-grid 5 kW, 1 pha, 2 MPPT",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 14500000,
+     "when": "no_storage",
+     "verified": false
+    },
+    {
+     "id": "panel",
+     "item": "Tấm pin 620 Wp",
+     "spec": "Mono Half-cell 620 Wp",
+     "unit": "tấm",
+     "qty": {
+      "rule": "per_panel",
+      "value": 1
+     },
+     "price": 2675000,
+     "when": "always",
+     "verified": true
+    },
+    {
+     "id": "meter",
+     "item": "Đồng hồ đo bám tải (CT)",
+     "spec": "Đo bám tải / chống phát ngược",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 1980000,
+     "when": "always",
+     "verified": true
+    },
+    {
+     "id": "battery",
+     "item": "Pin lưu trữ LFP 16 kWh",
+     "spec": "LFP 51.2 V 16 kWh (2 module)",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 48300000,
+     "when": "storage",
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "II",
+   "title": "KHUNG GIÀN & PHỤ KIỆN",
+   "lines": [
+    {
+     "id": "frame",
+     "item": "Khung giàn mái ngói",
+     "spec": "Thép mạ kẽm / nhôm, rail + chân móc",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 7250000,
+     "when": "storage",
+     "verified": true
+    },
+    {
+     "id": "frame_small",
+     "item": "Khung giàn mái ngói",
+     "spec": "Thép mạ kẽm / nhôm, rail + chân móc",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 5100000,
+     "when": "no_storage",
+     "verified": false
+    },
+    {
+     "id": "clamp",
+     "item": "Kẹp biên + kẹp giữa",
+     "spec": "Bộ kẹp pin inox",
+     "unit": "bộ",
+     "qty": {
+      "rule": "per_panel_div",
+      "value": 5
+     },
+     "price": 2400000,
+     "when": "always",
+     "verified": true
+    },
+    {
+     "id": "labour_panel",
+     "item": "Nhân công lắp pin",
+     "spec": "Lắp tấm lên mái",
+     "unit": "tấm",
+     "qty": {
+      "rule": "per_panel",
+      "value": 1
+     },
+     "price": 500000,
+     "when": "always",
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "III",
+   "title": "THIẾT BỊ ĐIỆN & LẮP ĐẶT",
+   "lines": [
+    {
+     "id": "ats",
+     "item": "Tủ ATS + bảo vệ AC/DC",
+     "spec": "Tủ điện ATS, CB, SPD, chống sét",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 7500000,
+     "when": "storage",
+     "verified": true
+    },
+    {
+     "id": "cabinet",
+     "item": "Tủ điện AC/DC + bảo vệ",
+     "spec": "CB, SPD AC/DC",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 4500000,
+     "when": "no_storage",
+     "verified": false
+    },
+    {
+     "id": "dc_cable",
+     "item": "Cáp DC 6 mm²",
+     "spec": "PV1-F 6 mm² 1.5 kV",
+     "unit": "gói",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 4200000,
+     "when": "always",
+     "verified": true
+    },
+    {
+     "id": "ac_cable",
+     "item": "Cáp AC",
+     "spec": "Cu/PVC theo tính toán",
+     "unit": "gói",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 3000000,
+     "when": "always",
+     "verified": true
+    },
+    {
+     "id": "monitor",
+     "item": "Giám sát hệ thống",
+     "spec": "Wi-Fi / app giám sát",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 1000000,
+     "when": "always",
+     "verified": true
+    },
+    {
+     "id": "earthing",
+     "item": "Tiếp địa",
+     "spec": "Cọc + dây tiếp địa",
+     "unit": "bộ",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 1000000,
+     "when": "always",
+     "verified": true
+    },
+    {
+     "id": "labour",
+     "item": "Nhân công lắp đặt",
+     "spec": "Lắp đặt, đấu nối, chạy thử",
+     "unit": "gói",
+     "qty": {
+      "rule": "fixed",
+      "value": 1
+     },
+     "price": 3000000,
+     "when": "always",
+     "verified": true
+    },
+    {
+     "id": "transport",
+     "item": "Vận chuyển",
+     "spec": "Vận chuyển thiết bị đến công trình",
+     "unit": "chuyến",
+     "qty": {
+      "rule": "fixed",
+      "value": 2
+     },
+     "price": 1500000,
+     "when": "always",
+     "verified": true
+    }
+   ]
+  }
+ ],
+ "terms": {
+  "payment": [
+   "Đợt 1: 30% giá trị hợp đồng khi xác nhận đặt hàng.",
+   "Đợt 2: 40% khi bàn giao vật tư.",
+   "Đợt 3: 30% còn lại khi hoàn thành nghiệm thu."
+  ],
+  "notes": [
+   "Báo giá sơ bộ, hiệu lực 15 ngày kể từ ngày lập.",
+   "Giá có thể điều chỉnh sau khi khảo sát hiện trạng thực tế.",
+   "Chưa bao gồm thủ tục đấu nối lưới điện (nếu có phát sinh)."
+  ],
+  "greeting": "Chân thành cảm ơn Quý khách đã quan tâm đến sản phẩm và dịch vụ của {company_short}. Chúng tôi xin gửi tới {customer} bảng báo giá như sau:"
+ }
+}
