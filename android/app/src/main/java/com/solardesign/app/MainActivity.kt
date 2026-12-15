@@ -98,11 +98,11 @@ fun SiteFields(vm: SolarViewModel) {
     val i = vm.input
     LocationSection(vm)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Field("Hướng mặt mái PV (°) · ${i.azimuth?.let { azName(it) } ?: "tự động"}", i.azimuth?.toString() ?: "", number = true,
+        Field("Hướng mái PV (°)", i.azimuth?.toString() ?: "", number = true, suffix = i.azimuth?.let { azName(it) },
             placeholder = "tự động", modifier = Modifier.weight(1f)) { v -> vm.update { copy(azimuth = v.trim().toIntOrNull()?.coerceIn(0, 359)) } }
         Field("Độ dốc mái (°)", i.tiltDeg, number = true, placeholder = "tự tính", modifier = Modifier.weight(1f)) { v -> vm.update { copy(tiltDeg = v) } }
     }
-    Text("0°=Bắc, 90°=Đông, 180°=Nam, 225°=Tây Nam. Để trống = tự chọn hướng về xích đạo.", fontSize = 11.sp, color = Ui.Muted)
+    Text("0°=Bắc · 90°=Đông · 180°=Nam · 225°=Tây Nam. Trống = tự chọn.", fontSize = 11.sp, color = Ui.Muted)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

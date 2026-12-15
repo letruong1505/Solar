@@ -36,6 +36,7 @@ def _obj(props: dict) -> dict:
 
 PLAN = _obj({
     "variant": {"type": "string", "enum": ["storage", "no_storage"]},
+    "option": {"type": "integer"}, "option_name": {"type": "string"},
     "module_id": {"type": "string"}, "inverter_id": {"type": "string"},
     "battery_id": _nullable("string"), "battery_qty": {"type": "integer"},
     "total_modules": {"type": "integer"}, "modules_per_string": {"type": "integer"}, "n_strings": {"type": "integer"},
@@ -65,7 +66,9 @@ Nhiệm vụ: từ thông số công trình và bản vẽ đính kèm, đề xu
 
 Quy tắc bắt buộc:
 - Chỉ chọn thiết bị có trong DANH MỤC THIẾT BỊ (dùng đúng `id`). Không bịa thiết bị, không bịa thông số.
-- Đề xuất 2 phương án: `storage` (hybrid có pin lưu trữ) và `no_storage` (hoà lưới Zero Export). Nếu người dùng chỉ yêu cầu một phương án, vẫn trả đủ phần được yêu cầu và bỏ phần còn lại khỏi `plans`.
+- Mỗi loại phương án (`storage`/`no_storage`) đề xuất đúng `N_PHUONG_AN` lựa chọn BOM khác nhau, đánh `option` = 1..N và `option_name` ngắn (vd "Tiết kiệm", "Cân bằng", "Dự phòng cao"). Các lựa chọn phải khác nhau thật sự về cấu hình (số tấm / inverter / dung lượng pin) theo nhu cầu khách (điện tiêu thụ, ngân sách, nhu cầu dự phòng) và `rationale` nêu rõ khác biệt, ưu/nhược. Option 1 = phương án Claude khuyến nghị nhất.
+- Nếu NGƯỜI DÙNG ĐÃ CHỌN CỐ ĐỊNH tấm pin / inverter / pin lưu trữ (mục RÀNG BUỘC THIẾT BỊ) thì mọi lựa chọn phải dùng đúng thiết bị đó; chỉ thay đổi những phần chưa chốt.
+- Đề xuất các phương án: `storage` (hybrid có pin lưu trữ) và `no_storage` (hoà lưới Zero Export). Nếu người dùng chỉ yêu cầu một phương án, vẫn trả đủ phần được yêu cầu và bỏ phần còn lại khỏi `plans`.
 - Số tấm/string phải nằm trong dải cho phép ở BẢNG GIỚI HẠN STRING (đã tính từ Voc lạnh, Vmp nóng/lạnh và cửa sổ MPPT). `total_modules` = `modules_per_string` × `n_strings`.
 - Bố trí tấm trên mái dốc: đọc kích thước mái từ bản vẽ; chừa cách nóc/mép theo `layout`; kiểm tra số hàng × số tấm mỗi hàng lọt trong mặt mái hướng PV. Ghi rõ mặt mái nào đặt pin.
 - Phòng/khu đặt inverter + pin: ghi kích thước thực nếu đọc được từ bản vẽ; nếu bản vẽ không có thì dùng mặc định 3,0 × 2,4 × 3,0 m và NÊU RÕ trong `warnings`. Chọn nơi thông thoáng, có mái che, gần tủ điện tổng, không chặn lối thoát nạn.
@@ -121,7 +124,20 @@ def attachment_block(name: str, media_type: str, data: bytes) -> dict:
             "_name": name, "_size": len(data)}
 
 
-def build_request(project: Project, catalog: Catalog, attachments: list, notes: str = "", want: str = "both") -> dict:
+def catalog_listing(catalog: Catalog) -> dict:
+    """Danh sách thiết bị (id, tên, thông số chính) cho app chọn — KHÔNG có giá."""
+    return {
+        "modules": [{"id": m.id, "name": m.label, "spec": f"{m.pmax_w:.0f} Wp"} for m in catalog.modules.values()],
+        "inverters": [{"id": i.id, "name": i.label, "spec": f"{i.pac_kw:g} kW · {i.phases} pha · {'hybrid' if i.hybrid else 'hoà lưới'}"}
+                      for i in catalog.inverters.values()],
+        "batteries": [{"id": b.id, "name": b.label, "spec": f"{b.nominal_kwh:g} kWh"} for b in catalog.batteries.values()],
+    }
+
+
+def build_request(project: Project, catalog: Catalog, attachments: list, notes: str = "", want: str = "both",
+                  prefs: Optional[dict] = None, n_options: int = 1) -> dict:
+    n_options = max(1, min(3, int(n_options or 1)))
+    prefs = {k: v for k, v in (prefs or {}).items() if v and k in ("module_id", "inverter_id", "battery_id")}
     total = sum(a.get("_size", 0) for a in attachments)
     if total > MAX_ATTACH_BYTES:
         raise AiError(f"Tệp đính kèm tổng {total / 1e6:.1f} MB vượt giới hạn {MAX_ATTACH_BYTES / 1e6:.0f} MB; hãy giảm dung lượng hoặc tách bớt.")
@@ -134,6 +150,8 @@ def build_request(project: Project, catalog: Catalog, attachments: list, notes: 
         "dien_tieu_thu_kwh_thang": eco.monthly_consumption_kwh,
         "kich_thuoc_nguoi_dung_nhap": ({"dai_m": bld.length_m, "rong_m": bld.width_m, "cao_tuong_m": bld.wall_height_m, "hinh_dang": bld.shape} if bld else None),
         "phuong_an_can_de_xuat": {"both": ["storage", "no_storage"], "storage": ["storage"], "no_storage": ["no_storage"]}[want],
+        "so_lua_chon_BOM_moi_phuong_an": n_options,
+        "RANG_BUOC_THIET_BI_nguoi_dung_da_chon": prefs or None,
     }
     text = ("THÔNG SỐ CÔNG TRÌNH (json):\n" + json.dumps(facts, ensure_ascii=False, indent=1)
             + "\n\nDANH MỤC THIẾT BỊ (json):\n" + json.dumps(catalog_for_prompt(catalog), ensure_ascii=False, indent=1)
@@ -142,15 +160,15 @@ def build_request(project: Project, catalog: Catalog, attachments: list, notes: 
             + "\n\nCác file bản vẽ/ảnh đính kèm ở trên (nếu có). Hãy phân tích và trả kết quả đúng schema.")
     blocks = [{k: v for k, v in a.items() if not k.startswith("_")} for a in attachments]
     blocks.append({"type": "text", "text": text})
-    return {"model": MODEL, "max_tokens": 32000, "system": SYSTEM, "thinking": {"type": "adaptive"},
+    return {"model": MODEL, "max_tokens": 32000, "system": SYSTEM.replace("N_PHUONG_AN", str(n_options)), "thinking": {"type": "adaptive"},
             "output_config": {"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
             "messages": [{"role": "user", "content": blocks}]}
 
 
 def analyze(project: Project, catalog: Catalog, attachments: Optional[list] = None, notes: str = "", want: str = "both",
-            client=None) -> dict:
+            client=None, prefs: Optional[dict] = None, n_options: int = 1) -> dict:
     """Gọi Claude và trả về kết quả đã kiểm tra cấu trúc. Khoá API lấy từ môi trường (ANTHROPIC_API_KEY hoặc `ant auth login`)."""
-    req = build_request(project, catalog, attachments or [], notes, want)
+    req = build_request(project, catalog, attachments or [], notes, want, prefs, n_options)
     if client is None:
         import anthropic
         client = anthropic.Anthropic()
@@ -170,18 +188,27 @@ def analyze(project: Project, catalog: Catalog, attachments: Optional[list] = No
         result = json.loads(text)
     except json.JSONDecodeError as ex:
         raise AiError(f"Kết quả không phải JSON hợp lệ: {ex}") from ex
-    check_result(result, catalog, want)
+    check_result(result, catalog, want, prefs)
     return result
 
 
-def check_result(r: dict, catalog: Catalog, want: str = "both") -> None:
+def check_result(r: dict, catalog: Catalog, want: str = "both", prefs: Optional[dict] = None) -> None:
     """Kiểm tra tham chiếu thiết bị và tính nhất quán; ném AiError nếu AI bịa thiết bị."""
     errs = []
     for k in SCHEMA["required"]:
         if k not in r:
             errs.append(f"thiếu '{k}'")
+    prefs = {k: v for k, v in (prefs or {}).items() if v}
+    seen = set()
     for p in r.get("plans", []):
         v = p.get("variant")
+        key = (v, p.get("option", 1))
+        if key in seen:
+            errs.append(f"{v}: trùng option {key[1]}")
+        seen.add(key)
+        for pk, fld in (("module_id", "module_id"), ("inverter_id", "inverter_id"), ("battery_id", "battery_id")):
+            if pk in prefs and (v == "storage" or pk != "battery_id") and p.get(fld) != prefs[pk]:
+                errs.append(f"{v}#{key[1]}: người dùng đã chọn {pk}={prefs[pk]} nhưng Claude dùng '{p.get(fld)}'")
         if p.get("module_id") not in catalog.modules:
             errs.append(f"{v}: tấm pin '{p.get('module_id')}' không có trong danh mục")
         if p.get("inverter_id") not in catalog.inverters:
@@ -203,8 +230,8 @@ def check_result(r: dict, catalog: Catalog, want: str = "both") -> None:
 
 def apply_result(project: Project, catalog: Catalog, r: dict) -> Project:
     """Đưa đề xuất của Claude vào project (building, layout, room, variants). Phần mềm sau đó tự kiểm tra lại khi thiết kế."""
-    check_result(r, catalog, want="storage" if len(r["plans"]) == 1 and r["plans"][0]["variant"] == "storage"
-                 else "no_storage" if len(r["plans"]) == 1 else "both")
+    vs = {p["variant"] for p in r["plans"]}
+    check_result(r, catalog, want="both" if len(vs) > 1 else next(iter(vs), "both"))
     b, lay, room = r["building"], r["layout"], r["room"]
     project.building = Building(length_m=b["length_m"], width_m=b["width_m"], wall_height_m=b["wall_height_m"], shape=b["shape"],
                                 pitch_deg=b["pitch_deg"], ridge_margin_m=lay["ridge_margin_m"], eave_margin_m=lay["eave_margin_m"],
@@ -217,7 +244,8 @@ def apply_result(project: Project, catalog: Catalog, r: dict) -> Project:
         project.array.tilt_deg = b["pitch_deg"]
     project.room = EquipmentRoom(width_m=room["width_m"], depth_m=room["depth_m"], height_m=room["height_m"], location=room["location"])
     project.variants = {}
-    for p in r["plans"]:
+    options: dict = {}
+    for p in sorted(r["plans"], key=lambda q: q.get("option", 1)):
         m, inv = catalog.modules[p["module_id"]], catalog.inverters[p["inverter_id"]]
         spec = {"target_kwp": round(p["total_modules"] * m.pmax_w / 1000, 3), "phases": inv.phases, "module_id": m.id,
                 "inverter_id": inv.id, "zero_export": True, "modules_per_string": p["modules_per_string"], "n_strings": p["n_strings"]}
@@ -226,7 +254,11 @@ def apply_result(project: Project, catalog: Catalog, r: dict) -> Project:
             spec.update(battery_id=bat.id, battery_qty=max(1, p["battery_qty"]), storage_kwh=bat.nominal_kwh * max(1, p["battery_qty"]))
         if p["other_equipment"]:
             spec["other_equipment"] = p["other_equipment"]
-        project.variants[p["variant"]] = spec
+        opt = int(p.get("option", 1))
+        options.setdefault(p["variant"], {})[str(opt)] = {"name": p.get("option_name") or f"Phương án {opt}", "spec": spec,
+                                                           "rationale": p["rationale"]}
+        project.variants.setdefault(p["variant"], spec)  # mặc định = lựa chọn đầu (option nhỏ nhất)
+    project.meta["options"] = options
     project.meta = dict(project.meta, ai={"model": MODEL, "summary": r["summary"], "confidence": r["confidence"],
                                           "questions": r["questions"], "warnings": r["warnings"], "source": b["source"],
                                           "rationale": {p["variant"]: p["rationale"] for p in r["plans"]}})

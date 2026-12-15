@@ -3,9 +3,10 @@
 - Khoá API Anthropic và bảng giá thiết bị nằm trên máy chủ (biến môi trường / file), KHÔNG nằm trong app.
 - Đặt SOLARDESIGN_TOKEN để yêu cầu Authorization: Bearer <token>. Bắt buộc khi mở ra ngoài localhost.
 
-POST /api/analyze  {project, notes?, want?, attachments:[{name, media_type, data(base64)}]} → 202 {job_id}
+POST /api/analyze  {project, notes?, want?, prefs? {module_id, inverter_id, battery_id}, n_options? (1-3), attachments:[{name, media_type, data(base64)}]} → 202 {job_id}
 GET  /api/jobs/<id> → {status: running|done|error, stage, elapsed_s, [project, result, verification] | [error]}
-POST /api/package  {project, quote_mode?}                                                   → application/zip
+POST /api/package  {project, quote_mode?, choose? {storage: 2}}                                                   → application/zip
+GET  /api/catalog → {modules, inverters, batteries} (id, name, spec; không giá)
 GET  /health
 
 Phân tích Claude có thể mất 1–3 phút nên chạy nền (job); `stage` là bước THẬT mà máy chủ đang làm.
@@ -60,23 +61,51 @@ class Jobs:
             return None if j is None else dict(j, elapsed_s=round(time.time() - j["t0"], 1))
 
 
-def verify(project, catalog) -> dict:
-    """Chạy lại thiết kế cho từng phương án của Claude bằng phần mềm; báo đạt / không đạt kèm lý do."""
+def _verify_one(project, catalog, st) -> dict:
     from .bom import build_bom
     from .project_io import variant_project
     from .sizing import auto_design
+    vp = variant_project(project, st)
+    try:
+        d = auto_design(vp, catalog)
+        b = build_bom(d, vp, catalog)
+        return {"ok": True, "modules": d.n_modules, "kwp": round(d.kwp, 2), "strings": f"{d.n_strings} x {d.modules_per_string}",
+                "dc_ac": round(d.dc_ac_ratio, 2), "annual_kwh": b.summary.get("annual_yield_kwh"),
+                "warnings": list(dict.fromkeys(d.warnings + b.warnings))}
+    except Exception as ex:  # noqa: BLE001 — DesignError, thiếu khí hậu...
+        return {"ok": False, "error": str(ex)}
+
+
+def verify(project, catalog) -> dict:
+    """Chạy lại thiết kế bằng phần mềm cho TỪNG lựa chọn BOM của Claude.
+    Khoá: "storage#2" = lựa chọn 2 của phương án có pin; "storage" = lựa chọn đang áp trong project."""
+    import copy
     out = {}
     for st in project.variants:
-        vp = variant_project(project, st)
-        try:
-            d = auto_design(vp, catalog)
-            b = build_bom(d, vp, catalog)
-            out[st] = {"ok": True, "modules": d.n_modules, "kwp": round(d.kwp, 2), "strings": f"{d.n_strings} x {d.modules_per_string}",
-                       "dc_ac": round(d.dc_ac_ratio, 2), "annual_kwh": b.summary.get("annual_yield_kwh"),
-                       "warnings": list(dict.fromkeys(d.warnings + b.warnings))}
-        except Exception as ex:  # noqa: BLE001 — DesignError, thiếu khí hậu...
-            out[st] = {"ok": False, "error": str(ex)}
+        out[st] = _verify_one(project, catalog, st)
+    for st, opts in project.meta.get("options", {}).items():
+        for n, o in opts.items():
+            q = copy.copy(project)
+            q.variants = {st: o["spec"]}
+            out[f"{st}#{n}"] = _verify_one(q, catalog, st)
     return out
+
+
+def apply_choice(project, choose: dict) -> None:
+    """Áp lựa chọn BOM của người dùng ({"storage": 2}) vào project trước khi dựng hồ sơ."""
+    opts = project.meta.get("options", {})
+    for st, n in (choose or {}).items():
+        o = opts.get(st, {}).get(str(n))
+        if o is None:
+            raise ValueError(f"Không có lựa chọn {n} cho phương án {st}")
+        project.variants[st] = o["spec"]
+        ai_meta = project.meta.get("ai")
+        if ai_meta and "rationale" in ai_meta:
+            ai_meta["rationale"][st] = f'{o["name"]}: {o["rationale"]}'
+    # bỏ phương án không còn lựa chọn hợp lệ
+    for st in list(project.variants):
+        if st not in (choose or {}) and st in opts and len(opts[st]) > 1:
+            pass  # giữ lựa chọn mặc định
 
 
 def make_handler(catalog: Catalog, token: str | None, analyzer=ai.analyze):
@@ -107,6 +136,10 @@ def make_handler(catalog: Catalog, token: str | None, analyzer=ai.analyze):
         def do_GET(self):
             if self.path == "/health":
                 self._json(200, {"ok": True, "model": ai.MODEL})
+            elif self.path == "/api/catalog":
+                if not self._auth():
+                    return self._json(401, {"error": "Sai hoặc thiếu token"})
+                self._json(200, ai.catalog_listing(catalog))
             elif self.path.startswith("/api/jobs/"):
                 if not self._auth():
                     return self._json(401, {"error": "Sai hoặc thiếu token"})
@@ -141,6 +174,7 @@ def make_handler(catalog: Catalog, token: str | None, analyzer=ai.analyze):
             atts = [ai.attachment_block(a["name"], a["media_type"], base64.b64decode(a["data"], validate=True))
                     for a in req.get("attachments", [])]
             want, notes = req.get("want", "both"), req.get("notes", "")
+            prefs, n_options = req.get("prefs") or {}, int(req.get("n_options") or 1)
             jid = jobs.create()
 
             def work():
@@ -148,7 +182,8 @@ def make_handler(catalog: Catalog, token: str | None, analyzer=ai.analyze):
                     jobs.update(jid, stage="climate")
                     project.site = resolve_site(project.site)
                     jobs.update(jid, stage="claude")
-                    result = analyzer(project, catalog, atts, notes, want)
+                    extra = {"prefs": prefs, "n_options": n_options} if (prefs or n_options > 1) else {}
+                    result = analyzer(project, catalog, atts, notes, want, **extra)
                     jobs.update(jid, stage="verify")
                     ai.apply_result(project, catalog, result)
                     ver = verify(project, catalog)
@@ -162,6 +197,7 @@ def make_handler(catalog: Catalog, token: str | None, analyzer=ai.analyze):
 
         def _package(self, req):
             project = project_from_dict(req["project"])
+            apply_choice(project, req.get("choose") or {})
             mode = req.get("quote_mode", "equipment")
             if mode not in ("equipment", "pricebook"):
                 raise ValueError("quote_mode không hợp lệ")

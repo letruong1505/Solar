@@ -11,6 +11,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,7 +107,7 @@ fun Section(title: String, accent: Color = Ui.Blue, content: @Composable ColumnS
 fun Field(label: String, value: String, modifier: Modifier = Modifier.fillMaxWidth(), number: Boolean = false,
           placeholder: String? = null, suffix: String? = null, onChange: (String) -> Unit) =
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, fontSize = 12.sp, color = Ui.Muted)
+        Text(label, fontSize = 12.sp, color = Ui.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         OutlinedTextField(
             value = value, onValueChange = onChange, singleLine = true, modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
@@ -170,4 +172,37 @@ fun KeyValue(k: String, v: String) = Row(Modifier.fillMaxWidth(), horizontalArra
 fun azName(az: Int): String {
     val n = listOf("Bắc", "Đông Bắc", "Đông", "Đông Nam", "Nam", "Tây Nam", "Tây", "Tây Bắc")
     return n[(((az % 360 + 360) % 360 + 22) / 45) % 8]
+}
+
+
+/** Ô chọn một thiết bị trong danh sách (hoặc "Claude tự chọn"). */
+@Composable
+fun Picker(label: String, options: List<Triple<String, String, String>>, selected: String?, autoText: String = "Claude tự chọn", onSelect: (String?) -> Unit) {
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val cur = options.firstOrNull { it.first == selected }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, fontSize = 12.sp, color = Ui.Muted)
+        Box {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFFAFCFE)).border(1.dp, if (cur != null) Ui.Blue else Ui.Line, RoundedCornerShape(10.dp))
+                    .clickable { open = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(cur?.second ?: autoText, color = if (cur != null) Ui.Navy else Ui.Ai, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                    if (cur != null && cur.third.isNotBlank()) Text(cur.third, fontSize = 12.sp, color = Ui.Muted, maxLines = 1)
+                }
+                Text("▾", color = Ui.Muted)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text(autoText, color = Ui.Ai, fontWeight = FontWeight.Bold) }, onClick = { onSelect(null); open = false })
+                options.forEach { (id, name, spec) ->
+                    DropdownMenuItem(
+                        text = { Column { Text(name, fontWeight = FontWeight.Bold, fontSize = 14.sp); if (spec.isNotBlank()) Text(spec, fontSize = 12.sp, color = Ui.Muted) } },
+                        onClick = { onSelect(id); open = false },
+                    )
+                }
+            }
+        }
+    }
 }

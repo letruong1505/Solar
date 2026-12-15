@@ -14,11 +14,12 @@ class AnalysisRunner(private val client: ServerClient, private val pollMs: Long 
     @Volatile private var cancelled = false
     private var worker: Thread? = null
 
-    fun start(project: JsonObject, notes: String, want: String, attachments: List<Attachment>, l: Listener) {
+    fun start(project: JsonObject, notes: String, want: String, attachments: List<Attachment>, l: Listener,
+              prefs: Map<String, String> = emptyMap(), nOptions: Int = 1) {
         cancelled = false
         worker = thread(name = "solar-analysis", isDaemon = true) {
             try {
-                val id = client.startAnalysis(project, notes, want, attachments)
+                val id = client.startAnalysis(project, notes, want, attachments, prefs, nOptions)
                 val t0 = System.currentTimeMillis()
                 while (!cancelled) {
                     val s = client.poll(id)

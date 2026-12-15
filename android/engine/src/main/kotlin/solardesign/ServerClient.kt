@@ -31,9 +31,13 @@ class Attachment(val name: String, val mediaType: String, val bytes: ByteArray) 
     @SerialName("width_m") val widthM: Double = 0.0, @SerialName("depth_m") val depthM: Double = 0.0,
     @SerialName("height_m") val heightM: Double = 0.0, val location: String = "",
 )
+@Serializable data class CatalogItem(val id: String, val name: String, val spec: String = "")
+@Serializable data class ServerCatalog(
+    val modules: List<CatalogItem> = emptyList(), val inverters: List<CatalogItem> = emptyList(), val batteries: List<CatalogItem> = emptyList(),
+)
 @Serializable data class AiEquipQty(val id: String, val qty: Int)
 @Serializable data class AiPlan(
-    val variant: String, @SerialName("module_id") val moduleId: String, @SerialName("inverter_id") val inverterId: String,
+    val variant: String, val option: Int = 1, @SerialName("option_name") val optionName: String = "", @SerialName("module_id") val moduleId: String, @SerialName("inverter_id") val inverterId: String,
     @SerialName("battery_id") val batteryId: String? = null, @SerialName("battery_qty") val batteryQty: Int = 0,
     @SerialName("total_modules") val totalModules: Int = 0, @SerialName("modules_per_string") val modulesPerString: Int = 0,
     @SerialName("n_strings") val nStrings: Int = 0, @SerialName("other_equipment") val otherEquipment: List<AiEquipQty> = emptyList(),
@@ -108,10 +112,14 @@ class ServerClient(baseUrl: String, private val token: String? = null, private v
     } catch (e: ServerException) { throw e
     } catch (e: java.io.IOException) { throw ServerException("Không kết nối được máy chủ ($base): ${e.message}") }
 
+    /** Danh mục thiết bị (id, tên, thông số — không giá) để người dùng chọn cố định. */
+    fun catalog(): ServerCatalog = json.decodeFromString(ServerCatalog.serializer(), call("/api/catalog", "GET").decodeToString())
+
     fun health(): Boolean = call("/health", "GET").decodeToString().contains("\"ok\"")
 
     /** Gửi thông số + bản vẽ; trả job_id. Kiểm tra định dạng/dung lượng file trước khi gửi. */
-    fun startAnalysis(project: JsonObject, notes: String, want: String, attachments: List<Attachment>): String {
+    fun startAnalysis(project: JsonObject, notes: String, want: String, attachments: List<Attachment>,
+                      prefs: Map<String, String> = emptyMap(), nOptions: Int = 1): String {
         attachments.forEach {
             if (it.mediaType !in Attachment.SUPPORTED)
                 throw ServerException("'${it.name}': định dạng ${it.mediaType.ifBlank { "không rõ" }} chưa hỗ trợ. Dùng PDF hoặc ảnh PNG/JPG/WEBP (bản vẽ CAD hãy xuất ra PDF).")
@@ -119,7 +127,8 @@ class ServerClient(baseUrl: String, private val token: String? = null, private v
         val total = attachments.sumOf { it.bytes.size.toLong() }
         if (total > Attachment.MAX_TOTAL_BYTES) throw ServerException("Tệp đính kèm tổng ${total / 1_000_000} MB vượt giới hạn ${Attachment.MAX_TOTAL_BYTES / 1_000_000} MB")
         val body = buildJsonObject {
-            put("project", project); put("notes", notes); put("want", want)
+            put("project", project); put("notes", notes); put("want", want); put("n_options", nOptions)
+            putJsonObject("prefs") { prefs.forEach { (k, v) -> put(k, v) } }
             putJsonArray("attachments") {
                 attachments.forEach { a ->
                     addJsonObject {
@@ -137,8 +146,11 @@ class ServerClient(baseUrl: String, private val token: String? = null, private v
         json.decodeFromString(JobStatus.serializer(), call("/api/jobs/$jobId", "GET").decodeToString())
 
     /** Dựng bộ hồ sơ (zip: PDF, 2 file 3D, báo giá...) từ project đã được duyệt. */
-    fun buildPackage(project: JsonObject, quoteMode: String = "equipment"): ByteArray {
-        val body = buildJsonObject { put("project", project); put("quote_mode", quoteMode) }
+    fun buildPackage(project: JsonObject, quoteMode: String = "equipment", choose: Map<String, Int> = emptyMap()): ByteArray {
+        val body = buildJsonObject {
+            put("project", project); put("quote_mode", quoteMode)
+            putJsonObject("choose") { choose.forEach { (k, v) -> put(k, v) } }
+        }
         return call("/api/package", "POST", body)
     }
 }

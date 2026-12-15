@@ -154,3 +154,38 @@ def test_server_flow(tmp_path):
         assert "04-Bao-gia.html" in z.namelist() and "canh-bao.txt" in z.namelist()
     finally:
         httpd.shutdown()
+
+
+def test_multi_options_and_choice():
+    import copy
+    from solardesign.server import verify, apply_choice
+    cat, p = Catalog.load(), proj()
+    r = copy.deepcopy(RESULT)
+    r["plans"][0].update(option=1, option_name="Cân bằng")
+    r["plans"][1].update(option=1, option_name="Tiết kiệm")
+    alt = copy.deepcopy(r["plans"][1]); alt.update(option=2, option_name="Mở rộng", total_modules=6, modules_per_string=6, n_strings=1)
+    r["plans"].append(alt)
+    fc = FakeClient(r)
+    out = ai.analyze(p, cat, [], prefs={"module_id": "GEN-620"}, n_options=2, client=fc)
+    assert "N_PHUONG_AN" not in fc.calls[0]["system"] and "`2` lựa chọn" in fc.calls[0]["system"]
+    ai.apply_result(p, cat, out)
+    assert set(p.meta["options"]["no_storage"]) == {"1", "2"}
+    ver = verify(p, cat)
+    assert {"storage", "no_storage", "no_storage#1", "no_storage#2"} <= set(ver) and ver["no_storage#2"]["ok"], ver
+    apply_choice(p, {"no_storage": 2})
+    assert p.variants["no_storage"]["n_strings"] == 1 and p.variants["no_storage"]["modules_per_string"] == 6
+    with pytest.raises(ValueError):
+        apply_choice(p, {"no_storage": 9})
+
+
+def test_prefs_enforced():
+    cat = Catalog.load()
+    bad = copy_result = json.loads(json.dumps(RESULT))
+    with pytest.raises(ai.AiError, match="đã chọn"):
+        ai.analyze(proj(), cat, [], prefs={"inverter_id": "GEN-1P-5K"}, client=FakeClient(bad))
+
+
+def test_catalog_listing_has_no_price():
+    d = ai.catalog_listing(Catalog.load())
+    assert d["modules"] and d["inverters"] and d["batteries"]
+    assert "price" not in json.dumps(d)

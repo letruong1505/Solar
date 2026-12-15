@@ -65,6 +65,7 @@ fun SettingsDialog(vm: ClaudeViewModel) = AlertDialog(
 @Composable
 fun InfoScreen(sv: SolarViewModel, vm: ClaudeViewModel) {
     if (vm.showSettings) SettingsDialog(vm)
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (vm.catalog == null) vm.loadCatalog() }
     AppScaffold(
         title = "Dự án mới", subtitle = "Bước 1/4 · Thông tin đầu vào", step = 1,
         trailing = {
@@ -81,6 +82,20 @@ fun InfoScreen(sv: SolarViewModel, vm: ClaudeViewModel) {
             Label("Phương án cần Claude đề xuất")
             Seg(listOf("both" to "Cả hai", "storage" to "Có pin", "no_storage" to "Không pin"), vm.want) { vm.want = it }
             Field("Điện tiêu thụ / tháng", vm.monthlyKwh, number = true, suffix = "kWh") { vm.monthlyKwh = it }
+        }
+        Section("Thiết bị", accent = Ui.Ai) {
+            val cat = vm.catalog
+            if (cat == null) {
+                Text(vm.catalogMsg ?: "Chưa có danh mục thiết bị.", fontSize = 13.sp, color = Ui.Muted)
+                OutlinedButton(onClick = vm::loadCatalog, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, Ui.Line)) { Text("Tải danh mục", color = Ui.Navy) }
+            } else {
+                Picker("Tấm pin", cat.modules.map { Triple(it.id, it.name, it.spec) }, vm.prefModule) { vm.prefModule = it }
+                Picker("Inverter", cat.inverters.map { Triple(it.id, it.name, it.spec) }, vm.prefInverter) { vm.prefInverter = it }
+                Picker("Pin lưu trữ", cat.batteries.map { Triple(it.id, it.name, it.spec) }, vm.prefBattery) { vm.prefBattery = it }
+                Text("Thiết bị nào để \"Claude tự chọn\" thì Claude sẽ đề xuất theo nhu cầu; thiết bị đã chọn sẽ được giữ cố định trong mọi phương án.", fontSize = 11.sp, color = Ui.Muted)
+            }
+            Label("Số lựa chọn BOM Claude đề xuất cho mỗi phương án")
+            Seg(listOf(1 to "1", 2 to "2", 3 to "3"), vm.nOptions) { vm.nOptions = it }
         }
         TextButton(onClick = vm::openQuick, modifier = Modifier.fillMaxWidth()) {
             Text("Thiết kế nhanh không dùng Claude (chỉ BOM hoà lưới)", color = Ui.Muted, fontSize = 13.sp)
@@ -202,7 +217,12 @@ private fun ReviewScreen(vm: ClaudeViewModel) {
             Field("Câu trả lời của bạn", vm.answer) { vm.answer = it }
             Row { PrimaryButton("Trả lời & phân tích lại", vm::answerAndRerun, enabled = !vm.busy, color = Ui.Amber) }
         }
-        r.plans.forEach { PlanCard(it, s.verification[it.variant]) }
+        r.plans.groupBy { it.variant }.forEach { (variant, plans) ->
+            Text(VARIANT_VI[variant] ?: variant, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ui.Navy)
+            plans.sortedBy { it.option }.forEach { p ->
+                PlanCard(p, s.verification["$variant#${p.option}"], plans.size > 1, vm.chosen[variant] == p.option) { vm.chosen[variant] = p.option }
+            }
+        }
         val notes = r.warnings
         if (notes.isNotEmpty()) Section("Lý do & lưu ý") { notes.forEach { Text("•  $it", fontSize = 14.sp) } }
         vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -211,21 +231,31 @@ private fun ReviewScreen(vm: ClaudeViewModel) {
 }
 
 @Composable
-private fun PlanCard(p: AiPlan, v: VerifyItem?) = Section(VARIANT_VI[p.variant] ?: p.variant) {
-    KeyValue("Công suất", v?.kwp?.let { "$it kWp (${p.totalModules} tấm)" } ?: "${p.totalModules} tấm")
-    KeyValue("Tấm pin", p.moduleId)
-    KeyValue("Inverter", p.inverterId)
-    KeyValue("String", "${p.nStrings} × ${p.modulesPerString} tấm")
-    p.batteryId?.let { KeyValue("Pin lưu trữ", "$it × ${p.batteryQty}") }
-    if (p.otherEquipment.isNotEmpty()) KeyValue("Thiết bị khác", p.otherEquipment.joinToString { "${it.id} × ${it.qty}" })
-    Text(p.rationale, fontSize = 13.sp, color = Ui.Muted)
-    when {
-        v == null -> Text("Chưa kiểm tra", fontSize = 13.sp)
-        v.ok -> {
-            Text("✓ Đạt kiểm tra · DC/AC ${v.dcAc} · ~${v.annualKwh?.toInt()} kWh/năm", color = Ui.Green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            v.warnings.forEach { Text("⚠ $it", fontSize = 12.sp, color = Ui.Muted) }
+private fun PlanCard(p: AiPlan, v: VerifyItem?, selectable: Boolean, selected: Boolean, onPick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val ok = v?.ok == true
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Color.White)
+            .border(if (selected && selectable) 2.dp else 1.dp, if (selected && selectable) Ui.Blue else Ui.Line, shape)
+            .clickable(enabled = selectable, onClick = onPick).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (selectable) Box(Modifier.size(20.dp).clip(CircleShape).border(2.dp, if (selected) Ui.Blue else Ui.Line, CircleShape).padding(4.dp)
+                .background(if (selected) Ui.Blue else Color.Transparent, CircleShape))
+            Text(p.optionName.ifBlank { "Phương án ${p.option}" }, fontWeight = FontWeight.Bold, color = Ui.Navy, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            if (v != null) Text(if (ok) "✓ Đạt" else "✗ Không đạt", color = if (ok) Ui.Green else MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }
-        else -> Text("✗ Không đạt: ${v.error}", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+        KeyValue("Công suất", v?.kwp?.let { "$it kWp (${p.totalModules} tấm)" } ?: "${p.totalModules} tấm")
+        KeyValue("Tấm pin", p.moduleId)
+        KeyValue("Inverter", p.inverterId)
+        KeyValue("String", "${p.nStrings} × ${p.modulesPerString} tấm")
+        p.batteryId?.let { KeyValue("Pin lưu trữ", "$it × ${p.batteryQty}") }
+        if (p.otherEquipment.isNotEmpty()) KeyValue("Thiết bị khác", p.otherEquipment.joinToString { "${it.id} × ${it.qty}" })
+        if (ok) KeyValue("Sản lượng", "~${v?.annualKwh?.toInt()} kWh/năm · DC/AC ${v?.dcAc}")
+        Text(p.rationale, fontSize = 13.sp, color = Ui.Muted)
+        if (v != null && !ok) Text(v.error ?: "", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+        v?.warnings?.forEach { Text("⚠ $it", fontSize = 12.sp, color = Ui.Muted) }
     }
 }
 

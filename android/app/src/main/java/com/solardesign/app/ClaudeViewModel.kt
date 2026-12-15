@@ -35,6 +35,26 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
     var monthlyKwh by mutableStateOf("")
     var notes by mutableStateOf("")
     var want by mutableStateOf("both")
+    var nOptions by mutableStateOf(2)
+    /** Thiết bị người dùng chốt cố định (null = để Claude tự chọn). */
+    var prefModule by mutableStateOf<String?>(null)
+    var prefInverter by mutableStateOf<String?>(null)
+    var prefBattery by mutableStateOf<String?>(null)
+    var catalog by mutableStateOf<ServerCatalog?>(null)
+        private set
+    var catalogMsg by mutableStateOf<String?>(null)
+        private set
+    /** Lựa chọn BOM đã chọn cho mỗi phương án: "storage" → 2. */
+    val chosen = androidx.compose.runtime.mutableStateMapOf<String, Int>()
+
+    fun loadCatalog() {
+        if (serverUrl.isBlank()) { catalogMsg = "Nhập địa chỉ máy chủ (⚙) để tải danh mục thiết bị."; return }
+        catalogMsg = "Đang tải danh mục thiết bị…"
+        thread(name = "load-catalog") {
+            try { val c = client().catalog(); main.post { catalog = c; catalogMsg = null } }
+            catch (e: Exception) { main.post { catalogMsg = "Không tải được danh mục: ${e.message}" } }
+        }
+    }
     val attachments = mutableStateListOf<Attachment>()
 
     var status by mutableStateOf<JobStatus?>(null)
@@ -50,6 +70,7 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
     fun saveSettings() {
         prefs.edit().putString("server_url", serverUrl.trim()).putString("server_token", serverToken).apply()
         showSettings = false
+        loadCatalog()
     }
 
     /** Vào luồng Claude với các thông số đã nhập ở màn hình đầu (toạ độ, hướng, độ dốc, loại mái, số pha). */
@@ -106,11 +127,20 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
         val project = try { projectJson() } catch (e: RuntimeException) { error = e.message; return }
         busy = true; screen = ClaudeScreen.PROGRESS
         runner = AnalysisRunner(client()).also { r ->
+            val fixed = buildMap {
+                prefModule?.let { put("module_id", it) }; prefInverter?.let { put("inverter_id", it) }; prefBattery?.let { put("battery_id", it) }
+            }
             r.start(project, notes, want, attachments.toList(), object : AnalysisRunner.Listener {
                 override fun onStatus(s: JobStatus) { main.post { status = s } }
-                override fun onDone(s: JobStatus) { main.post { status = s; busy = false; screen = ClaudeScreen.REVIEW } }
+                override fun onDone(s: JobStatus) {
+                    main.post {
+                        status = s; busy = false; screen = ClaudeScreen.REVIEW
+                        chosen.clear()
+                        s.result?.plans?.groupBy { it.variant }?.forEach { (v, ps) -> chosen[v] = ps.minOf { it.option } }
+                    }
+                }
                 override fun onError(message: String) { main.post { error = message; busy = false; screen = ClaudeScreen.ATTACH } }
-            })
+            }, fixed, nOptions)
         }
     }
 
@@ -122,7 +152,10 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
         startAnalysis()
     }
 
-    val canApprove: Boolean get() = status?.verification?.let { v -> v.isNotEmpty() && v.values.all { it.ok } } == true
+    val canApprove: Boolean get() {
+        val v = status?.verification ?: return false
+        return chosen.isNotEmpty() && chosen.all { (variant, opt) -> v["$variant#$opt"]?.ok == true }
+    }
 
     /** Duyệt: gửi project đã áp đề xuất lên máy chủ để dựng bộ hồ sơ, lưu zip vào cache. */
     fun approve(quoteMode: String = "equipment") {
@@ -132,7 +165,7 @@ class ClaudeViewModel(app: Application) : AndroidViewModel(app) {
         val dir = File(getApplication<Application>().cacheDir, "packages").apply { mkdirs() }
         thread(name = "build-package") {
             try {
-                val bytes = client().buildPackage(proj, quoteMode)
+                val bytes = client().buildPackage(proj, quoteMode, chosen.toMap())
                 val f = File(dir, "bo-ho-so.zip").also { it.writeBytes(bytes) }
                 val out = File(dir, "bo-ho-so").also { it.deleteRecursively(); it.mkdirs() }
                 java.util.zip.ZipInputStream(f.inputStream()).use { z ->
