@@ -1,0 +1,84 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><style>
+:root{--navy:#1B2A56;--blue:#4A8BC2;--light:#EAF2F9;--green:#1F7A3D;--amber:#E0A92E;--red:#C0392B}
+*{box-sizing:border-box;margin:0}body{font-family:"Noto Sans","DejaVu Sans",Arial,sans-serif;background:#dfe7f1;padding:30px;display:flex;gap:28px;width:max-content}
+.col{width:340px}.cap{text-align:center;font-weight:700;color:var(--navy);margin:0 0 10px;font-size:15px}
+.ph{width:340px;height:700px;border-radius:38px;background:#fff;border:9px solid #101828;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.bar{background:var(--navy);color:#fff;padding:14px 16px 12px;font-size:15px;font-weight:700;display:flex;gap:10px;align-items:center}
+.bar small{display:block;font-weight:400;font-size:10.5px;color:#bcd3ea}.mk{width:30px;height:30px;border-radius:50%;background:#fff;color:var(--navy);font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.body{padding:12px 14px;overflow:hidden;flex:1;font-size:12px;color:#22293a}
+.sec{font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.5px;margin:10px 0 5px}
+.f{border:1px solid #c8d8ea;border-radius:9px;padding:7px 10px;margin-bottom:6px;background:#f8fbfe}.f small{display:block;color:#6a7a90;font-size:9.5px}.f b{font-size:12.5px}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.chip{border:1px solid var(--blue);border-radius:16px;padding:5px 9px;font-size:11px;color:var(--navy);text-align:center}.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn{background:var(--green);color:#fff;border-radius:11px;padding:11px;text-align:center;font-weight:700;font-size:13px;margin-top:10px}
+.kpi{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.kpi div{background:var(--light);border-radius:9px;padding:7px 4px;text-align:center}.kpi b{display:block;color:var(--navy);font-size:15px}.kpi span{font-size:9px;color:#56677d}
+.card{display:flex;gap:10px;align-items:center;border:1px solid #c8d8ea;border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:0 2px 6px rgba(10,20,50,.07)}
+.ic{width:38px;height:38px;border-radius:10px;background:var(--light);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}.card b{color:var(--navy);font-size:12.5px;display:block}.card span{font-size:10.5px;color:#6a7a90}.card i{margin-left:auto;color:var(--blue);font-style:normal;font-size:18px}
+.tabs{display:flex;border-top:1px solid #dbe5f0;background:#fff}.tabs div{flex:1;text-align:center;padding:8px 0 10px;font-size:9.5px;color:#7a8aa0}.tabs div.on{color:var(--navy);font-weight:700}.tabs span{display:block;font-size:17px}
+.img{flex:1;background:#0e1730 center/cover no-repeat;position:relative}
+.sw{display:flex;align-items:center;justify-content:space-between;background:var(--light);border:2px solid var(--blue);border-radius:12px;padding:10px 12px;font-weight:700;color:var(--navy);margin-bottom:8px}
+.tg{width:44px;height:24px;border-radius:12px;background:var(--green);position:relative}.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:10.5px}td{padding:4px 3px;border-bottom:1px solid #e1e8f0;vertical-align:top}.g td{background:var(--light);font-weight:700;color:var(--navy)}.r{text-align:right;white-space:nowrap}
+.tot{background:var(--navy);color:#fff;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;font-weight:700;margin-top:8px;font-size:13px}
+.wr{background:#fff7e6;border-left:4px solid var(--amber);padding:5px 8px;font-size:10px;margin:6px 0;border-radius:4px}
+.ov{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.95);border-radius:12px;padding:9px 12px;font-size:11px}
+.ov input{width:100%}
+</style><body>
+
+<div class="col"><div class="cap">1 · Nhập dự án</div><div class="ph">
+<div class="bar"><div class="mk">N&amp;L</div><div>Dự án mới<small>Nam Linh SolarDesign</small></div></div>
+<div class="body">
+<div class="sec">KHÁCH HÀNG</div>
+<div class="f"><small>Tên khách hàng</small><b>Anh Bắc</b></div>
+<div class="f"><small>Địa chỉ</small><b>Vân Tụ, Yên Thành, Nghệ An</b></div>
+<div class="sec">VỊ TRÍ &amp; MÁI NHÀ</div>
+<div class="row"><div class="f"><small>Vĩ độ</small><b>18.9225</b></div><div class="f"><small>Kinh độ</small><b>105.4003</b></div></div>
+<div class="row"><div class="chip on">📍 Vị trí hiện tại</div><div class="chip">🗺️ Chọn trên bản đồ</div></div>
+<div class="row" style="margin-top:6px"><div class="f"><small>Nhà (dài × rộng)</small><b>17.4 × 7.5 m</b></div><div class="f"><small>Dốc / hướng PV</small><b>32° / 225° TN</b></div></div>
+<div class="sec">PHƯƠNG ÁN</div>
+<div class="row"><div class="chip on">🔋 Có pin lưu trữ 6.2 kWp</div><div class="chip">On-grid 4.34 kWp</div></div>
+<div class="f" style="margin-top:6px"><small>Khí hậu (NASA POWER, theo toạ độ)</small><b>PSH 3.94 · Tmin 4.0 · Tmax 43.2 °C ✓</b></div>
+<div class="btn">⚡ Tạo bộ hồ sơ</div></div>
+<div class="tabs"><div class="on"><span>📝</span>Dự án</div><div><span>📦</span>Hồ sơ</div><div><span>🧊</span>3D</div><div><span>💰</span>Báo giá</div></div></div></div>
+
+<div class="col"><div class="cap">2 · Bộ hồ sơ khách hàng</div><div class="ph">
+<div class="bar"><div class="mk">N&amp;L</div><div>AN HOUSE – Anh Bắc<small>12/06/2026 · V1.0</small></div></div>
+<div class="body">
+<div class="kpi"><div><b>6.2 kWp</b><span>10 tấm 620 Wp</span></div><div><b>7.044</b><span>kWh/năm</span></div><div><b>140,5 tr</b><span>giá sơ bộ</span></div></div>
+<div class="sec">4 MỤC CHO KHÁCH</div>
+<div class="card"><div class="ic">📄</div><div><b>1. Hồ sơ kỹ thuật</b><span>PDF 6 trang · phương án, thiết bị, pháp lý</span></div><i>›</i></div>
+<div class="card"><div class="ic">🧯</div><div><b>2. 3D bố trí Pin &amp; PCCC</b><span>Xoay 3D · vùng an toàn</span></div><i>›</i></div>
+<div class="card"><div class="ic">🏠</div><div><b>3. 3D pin trên mái</b><span>Hướng mái · bóng nắng theo giờ</span></div><i>›</i></div>
+<div class="card"><div class="ic">💰</div><div><b>4. Báo giá sơ bộ</b><span>Tick có / không pin lưu trữ</span></div><i>›</i></div>
+<div class="wr">⚠ 3 dòng giá giả định (phương án không lưu trữ) cần xác nhận.</div>
+<div class="row"><div class="chip on">📤 Gửi Zalo</div><div class="chip">📥 Lưu về máy</div></div></div>
+<div class="tabs"><div><span>📝</span>Dự án</div><div class="on"><span>📦</span>Hồ sơ</div><div><span>🧊</span>3D</div><div><span>💰</span>Báo giá</div></div></div></div>
+
+<div class="col"><div class="cap">3 · Mô phỏng 3D trên mái</div><div class="ph">
+<div class="bar"><div class="mk">N&amp;L</div><div>Pin trên mái<small>Hướng Tây Nam 225° · dốc 32°</small></div></div>
+<div class="img" style="background-image:url(roof3d.png);background-position:center;background-size:cover">
+<div class="ov"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><b>Tháng 12 · 10:00</b><span>cao độ 39° · phương vị 144°</span></div><input type="range" value="40"><div class="row" style="margin-top:6px"><div class="chip on">🔋 Có lưu trữ · 10 tấm</div><div class="chip">🔄 Tự xoay</div></div></div></div>
+<div class="tabs"><div><span>📝</span>Dự án</div><div><span>📦</span>Hồ sơ</div><div class="on"><span>🧊</span>3D</div><div><span>💰</span>Báo giá</div></div></div></div>
+
+<div class="col"><div class="cap">4 · 3D bố trí Pin &amp; PCCC</div><div class="ph">
+<div class="bar"><div class="mk">N&amp;L</div><div>Bố trí Inverter &amp; Pin<small>Luật PCCC&amp;CNCH 2024 · TCVN 14499:2025</small></div></div>
+<div class="img" style="background-image:url(place3d.png);background-position:center;background-size:cover">
+<div class="ov"><div class="row"><div class="chip on">🔋 Pin: CÓ</div><div class="chip on">🛡️ Vùng an toàn</div></div><div class="row" style="margin-top:6px"><div class="chip on">📏 Kích thước</div><div class="chip">🔄 Tự xoay</div></div></div></div>
+<div class="tabs"><div><span>📝</span>Dự án</div><div><span>📦</span>Hồ sơ</div><div class="on"><span>🧊</span>3D</div><div><span>💰</span>Báo giá</div></div></div></div>
+
+<div class="col"><div class="cap">5 · Báo giá (tick pin lưu trữ)</div><div class="ph">
+<div class="bar"><div class="mk">N&amp;L</div><div>BẢNG BÁO GIÁ<small>Sơ bộ · 15/12/2026</small></div></div>
+<div class="body">
+<div class="sw"><span>🔋 Có pin lưu trữ 16 kWh</span><div class="tg"></div></div>
+<table><tr class="g"><td>I</td><td>THIẾT BỊ CHÍNH</td><td class="r">100.730.000</td></tr>
+<tr><td>1</td><td>Inverter hybrid 6K 1 pha</td><td class="r">23.700.000</td></tr>
+<tr><td>2</td><td>Tấm pin 620 Wp × 10</td><td class="r">26.750.000</td></tr>
+<tr><td>3</td><td>Đồng hồ bám tải (CT)</td><td class="r">1.980.000</td></tr>
+<tr><td>4</td><td>Pin LFP 16 kWh</td><td class="r">48.300.000</td></tr>
+<tr class="g"><td>II</td><td>KHUNG GIÀN</td><td class="r">17.050.000</td></tr>
+<tr class="g"><td>III</td><td>ĐIỆN &amp; LẮP ĐẶT</td><td class="r">22.700.000</td></tr></table>
+<div class="tot"><span>TỔNG CỘNG</span><span>140.480.000 đ</span></div>
+<p style="font-size:10px;margin:6px 0;font-style:italic">Bằng chữ: Một trăm bốn mươi triệu bốn trăm tám mươi nghìn đồng.</p>
+<div class="row"><div class="chip on">📄 PDF</div><div class="chip">📊 Excel</div></div></div>
+<div class="tabs"><div><span>📝</span>Dự án</div><div><span>📦</span>Hồ sơ</div><div><span>🧊</span>3D</div><div class="on"><span>💰</span>Báo giá</div></div></div></div>
+</body></html>
