@@ -3,9 +3,12 @@
 - Khoá API Anthropic và bảng giá thiết bị nằm trên máy chủ (biến môi trường / file), KHÔNG nằm trong app.
 - Đặt SOLARDESIGN_TOKEN để yêu cầu Authorization: Bearer <token>. Bắt buộc khi mở ra ngoài localhost.
 
-POST /api/analyze  {project, notes?, want?, attachments:[{name, media_type, data(base64)}]} → {project, result}
+POST /api/analyze  {project, notes?, want?, attachments:[{name, media_type, data(base64)}]} → 202 {job_id}
+GET  /api/jobs/<id> → {status: running|done|error, stage, elapsed_s, [project, result, verification] | [error]}
 POST /api/package  {project, quote_mode?}                                                   → application/zip
 GET  /health
+
+Phân tích Claude có thể mất 1–3 phút nên chạy nền (job); `stage` là bước THẬT mà máy chủ đang làm.
 """
 from __future__ import annotations
 
@@ -14,7 +17,10 @@ import hmac
 import io
 import json
 import os
+import secrets
 import tempfile
+import threading
+import time
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,9 +32,56 @@ from .package import build_package
 from .project_io import project_from_dict, project_to_dict
 
 MAX_BODY = 40 * 1024 * 1024
+JOB_TTL_S = 3600
+STAGES = {"climate": "Tra khí hậu theo toạ độ", "claude": "Claude đang đọc bản vẽ và thiết kế phương án",
+          "verify": "Kiểm tra lại bằng tính toán (string, MPPT, bố trí)", "done": "Hoàn tất"}
+
+
+class Jobs:
+    def __init__(self):
+        self._d, self._lock = {}, threading.Lock()
+
+    def create(self) -> str:
+        jid = secrets.token_urlsafe(12)
+        with self._lock:
+            now = time.time()
+            for k in [k for k, v in self._d.items() if now - v["t0"] > JOB_TTL_S]:
+                del self._d[k]
+            self._d[jid] = {"status": "running", "stage": "queued", "t0": now}
+        return jid
+
+    def update(self, jid, **kw):
+        with self._lock:
+            self._d[jid].update(kw)
+
+    def get(self, jid):
+        with self._lock:
+            j = self._d.get(jid)
+            return None if j is None else dict(j, elapsed_s=round(time.time() - j["t0"], 1))
+
+
+def verify(project, catalog) -> dict:
+    """Chạy lại thiết kế cho từng phương án của Claude bằng phần mềm; báo đạt / không đạt kèm lý do."""
+    from .bom import build_bom
+    from .project_io import variant_project
+    from .sizing import auto_design
+    out = {}
+    for st in project.variants:
+        vp = variant_project(project, st)
+        try:
+            d = auto_design(vp, catalog)
+            b = build_bom(d, vp, catalog)
+            out[st] = {"ok": True, "modules": d.n_modules, "kwp": round(d.kwp, 2), "strings": f"{d.n_strings} x {d.modules_per_string}",
+                       "dc_ac": round(d.dc_ac_ratio, 2), "annual_kwh": b.summary.get("annual_yield_kwh"),
+                       "warnings": list(dict.fromkeys(d.warnings + b.warnings))}
+        except Exception as ex:  # noqa: BLE001 — DesignError, thiếu khí hậu...
+            out[st] = {"ok": False, "error": str(ex)}
+    return out
 
 
 def make_handler(catalog: Catalog, token: str | None, analyzer=ai.analyze):
+    jobs = Jobs()
+
     class H(BaseHTTPRequestHandler):
         server_version = "SolarDesign"
 
@@ -54,6 +107,14 @@ def make_handler(catalog: Catalog, token: str | None, analyzer=ai.analyze):
         def do_GET(self):
             if self.path == "/health":
                 self._json(200, {"ok": True, "model": ai.MODEL})
+            elif self.path.startswith("/api/jobs/"):
+                if not self._auth():
+                    return self._json(401, {"error": "Sai hoặc thiếu token"})
+                j = jobs.get(self.path.rsplit("/", 1)[1])
+                if j is None:
+                    return self._json(404, {"error": "Không có job (đã hết hạn?)"})
+                j["stage_text"] = STAGES.get(j["stage"], j["stage"])
+                self._json(200, j)
             else:
                 self._json(404, {"error": "not found"})
 
@@ -76,15 +137,28 @@ def make_handler(catalog: Catalog, token: str | None, analyzer=ai.analyze):
                 return self._json(500, {"error": "Lỗi máy chủ"})
 
         def _analyze(self, req):
-            project = project_from_dict(req["project"])
-            project.site = resolve_site(project.site)
-            atts = []
-            for a in req.get("attachments", []):
-                atts.append(ai.attachment_block(a["name"], a["media_type"], base64.b64decode(a["data"], validate=True)))
-            want = req.get("want", "both")
-            result = analyzer(project, catalog, atts, req.get("notes", ""), want)
-            ai.apply_result(project, catalog, result)
-            self._json(200, {"project": project_to_dict(project), "result": result})
+            project = project_from_dict(req["project"])  # kiểm tra đầu vào ngay, lỗi → 400
+            atts = [ai.attachment_block(a["name"], a["media_type"], base64.b64decode(a["data"], validate=True))
+                    for a in req.get("attachments", [])]
+            want, notes = req.get("want", "both"), req.get("notes", "")
+            jid = jobs.create()
+
+            def work():
+                try:
+                    jobs.update(jid, stage="climate")
+                    project.site = resolve_site(project.site)
+                    jobs.update(jid, stage="claude")
+                    result = analyzer(project, catalog, atts, notes, want)
+                    jobs.update(jid, stage="verify")
+                    ai.apply_result(project, catalog, result)
+                    ver = verify(project, catalog)
+                    jobs.update(jid, status="done", stage="done", result=result, verification=ver, project=project_to_dict(project))
+                except (ai.AiError, ClimateError, ValueError, KeyError) as ex:
+                    jobs.update(jid, status="error", error=str(ex))
+                except Exception:  # noqa: BLE001 — không lộ chi tiết nội bộ
+                    jobs.update(jid, status="error", error="Lỗi máy chủ khi phân tích")
+            threading.Thread(target=work, daemon=True).start()
+            self._json(202, {"job_id": jid})
 
         def _package(self, req):
             project = project_from_dict(req["project"])

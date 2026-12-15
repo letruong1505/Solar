@@ -20,13 +20,17 @@ import solardesign.BomLine
 
 class MainActivity : ComponentActivity() {
     private val vm: SolarViewModel by viewModels()
+    private val claude: ClaudeViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    if (vm.result == null) InputScreen(vm) else {
+                    if (claude.screen != null) {
+                        BackHandler { if (claude.screen == ClaudeScreen.ATTACH) claude.close() else claude.backToAttach() }
+                        ClaudeHost(claude)
+                    } else if (vm.result == null) InputScreen(vm, onClaude = { claude.begin(vm.input) }) else {
                         BackHandler { vm.back() }
                         ResultScreen(vm)
                     }
@@ -38,7 +42,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun InputScreen(vm: SolarViewModel) {
+fun InputScreen(vm: SolarViewModel, onClaude: () -> Unit) {
     val i = vm.input
     Scaffold(topBar = { TopAppBar(title = { Text("SolarDesign – Thiết kế PV on-grid") }) }) { pad ->
         Column(
@@ -85,9 +89,10 @@ fun InputScreen(vm: SolarViewModel) {
                 }
             }
             vm.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onClick = vm::design, enabled = !vm.loading, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onClaude, modifier = Modifier.fillMaxWidth()) { Text("✨ Claude phân tích bản vẽ & đề xuất phương án") }
+            OutlinedButton(onClick = vm::design, enabled = !vm.loading, modifier = Modifier.fillMaxWidth()) {
                 if (vm.loading) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
                     Text("Đang lấy dữ liệu khí hậu…")
                 } else Text("Thiết kế & tạo BOM")

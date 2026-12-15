@@ -138,7 +138,17 @@ def test_server_flow(tmp_path):
             post("/api/analyze", {}, tok="sai")
         assert e.value.code == 401
         pd = project_to_dict(proj())
-        r = json.loads(post("/api/analyze", {"project": pd, "notes": "x"}).read())
+        jid = json.loads(post("/api/analyze", {"project": pd, "notes": "x"}).read())["job_id"]
+        import time
+        for _ in range(100):
+            rq = urllib.request.Request(base + "/api/jobs/" + jid, headers={"Authorization": "Bearer tok"})
+            r = json.loads(urllib.request.urlopen(rq).read())
+            if r["status"] != "running":
+                break
+            time.sleep(0.05)
+        assert r["status"] == "done" and r["stage"] == "done"
+        assert r["verification"]["storage"]["ok"] and r["verification"]["storage"]["modules"] == 10
+        assert r["verification"]["no_storage"]["strings"] == "1 x 7"
         assert r["project"]["variants"]["storage"]["inverter_id"] == "GEN-1P-6K-HYB"
         z = zipfile.ZipFile(io.BytesIO(post("/api/package", {"project": r["project"], "quote_mode": "pricebook"}).read()))
         assert "04-Bao-gia.html" in z.namelist() and "canh-bao.txt" in z.namelist()

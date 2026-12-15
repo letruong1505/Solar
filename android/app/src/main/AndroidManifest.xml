@@ -6,6 +6,7 @@
         android:allowBackup="true"
         android:label="SolarDesign"
         android:supportsRtl="true"
+        android:networkSecurityConfig="@xml/network_security"
         android:theme="@style/Theme.SolarDesign">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
