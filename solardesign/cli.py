@@ -87,6 +87,22 @@ def cmd_report(a) -> int:
     return 0
 
 
+def cmd_package(a) -> int:
+    from .package import build_package
+    cat = Catalog.load(a.catalog)
+    project = load_project(a.project)
+    try:
+        res = build_package(project, a.out, cat, pdf=not a.no_pdf)
+    except (DesignError, ClimateError, ValueError, KeyError) as e:
+        print(f"Lỗi: {e}", file=sys.stderr)
+        return 2
+    for name, path in res["files"].items():
+        print(f"✔ {path}")
+    for w in res["warnings"]:
+        print(f"⚠ {w}", file=sys.stderr)
+    return 0
+
+
 def cmd_climate(a) -> int:
     try:
         c = fetch_climate(a.lat, a.lon, use_cache=not a.refresh)
@@ -152,6 +168,11 @@ def main(argv=None) -> int:
     rp.add_argument("--no-pdf", action="store_true", help="chỉ xuất HTML")
     rp.add_argument("--refresh", action="store_true")
     rp.set_defaults(fn=cmd_report)
+    pk = sub.add_parser("package", help="bộ hồ sơ khách hàng: hồ sơ KT (PDF) + 2 mô phỏng 3D + báo giá")
+    pk.add_argument("project")
+    pk.add_argument("-o", "--out", default="out/package")
+    pk.add_argument("--no-pdf", action="store_true")
+    pk.set_defaults(fn=cmd_package)
     cl = sub.add_parser("climate", help="tra PSH & nhiệt độ cực trị theo toạ độ (NASA POWER)")
     cl.add_argument("lat", type=float)
     cl.add_argument("lon", type=float)

@@ -1,0 +1,46 @@
+{
+ "_note": "NỘI DUNG PHÁP LÝ MẪU — được lấy từ hồ sơ mẫu của Nam Linh. Chưa được kiểm chứng độc lập, cần rà soát trước khi gửi khách; sửa tại file này.",
+ "pccc_basis": "Luật PCCC&CNCH 2024 · NĐ 105/2025 · TCVN 14499:2025",
+ "pccc_note": "thiết bị đặt nơi có mái che, thông thoáng, tránh nắng trực tiếp; pin kê cao 100 mm chống ẩm; không chặn lối đi/lối thoát nạn; giữ vùng trống quanh inverter và pin như mô hình.",
+ "extinguisher": "TCVN 3890:2021 · tem mẫu mới",
+ "clearances": {
+  "inv_side_mm": 300,
+  "inv_vert_mm": 500,
+  "battery_front_mm": 600,
+  "battery_plinth_mm": 100
+ },
+ "warning_sign": [
+  "⚡ CẢNH BÁO",
+  "CÔNG TRÌNH CÓ 2 NGUỒN ĐIỆN",
+  "LƯỚI + MẶT TRỜI + LƯU TRỮ"
+ ],
+ "legal_basis": [
+  "Luật Điện lực",
+  "Nghị định 135/2024/NĐ-CP",
+  "Nghị định 58/2025/NĐ-CP",
+  "Nghị định 133/2026/NĐ-CP",
+  "Luật PCCC&CNCH 2024 · Nghị định 105/2025/NĐ-CP",
+  "TCVN 14499:2025 · TCVN 3890:2021"
+ ],
+ "legal_note": "Danh mục căn cứ pháp lý lấy theo hồ sơ mẫu của Nam Linh; CHƯA được kiểm chứng độc lập — cần rà soát điều khoản áp dụng trước khi gửi khách.",
+ "schedule": [
+  "Khảo sát hiện trạng & chốt phương án",
+  "Ký hợp đồng, thanh toán đợt 1",
+  "Đặt & nhận vật tư, thanh toán đợt 2",
+  "Thi công lắp đặt, đấu nối, chạy thử",
+  "Nghiệm thu, bàn giao, thanh toán đợt 3"
+ ],
+ "customer_needs": [
+  "Bản vẽ / ảnh mặt bằng & mặt cắt mái, kết cấu mái",
+  "Hoá đơn tiền điện 12 tháng gần nhất (hoặc số điện/tháng)",
+  "Vị trí tủ điện tổng, công tơ; sơ đồ nguồn điện hiện hữu",
+  "Mặt bằng khu vực đặt inverter & pin (nếu có lưu trữ)",
+  "Giấy tờ pháp lý công trình / chủ sử dụng điện"
+ ],
+ "commitments": [
+  "Thiết kế, cung cấp và lắp đặt đúng phương án đã thống nhất",
+  "Thiết bị đúng chủng loại, có CO/CQ; bảo hành theo hãng",
+  "Hướng dẫn vận hành & bàn giao hồ sơ hoàn công",
+  "Hỗ trợ thủ tục đấu nối theo quy định hiện hành"
+ ]
+}

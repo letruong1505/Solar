@@ -38,6 +38,7 @@ data class Inverter(
     @SerialName("ac_voltage_v") val acVoltageV: Double = 230.0,
     @SerialName("has_dc_switch") val hasDcSwitch: Boolean = true,
     val price: Double? = null,
+    val hybrid: Boolean = false,
 ) {
     val label get() = "$brand $model ${g(pacKw)}kW"
     val maxStrings get() = mpptCount * stringsPerMppt
@@ -92,6 +93,9 @@ data class SystemSpec(
     @SerialName("max_dc_ac_ratio") val maxDcAcRatio: Double = 1.3,
     @SerialName("performance_ratio") val performanceRatio: Double = 0.8,
     @SerialName("include_rcd") val includeRcd: Boolean = true,
+    @SerialName("storage_kwh") val storageKwh: Double = 0.0,
+    @SerialName("battery_id") val batteryId: String? = null,
+    @SerialName("zero_export") val zeroExport: Boolean = false,
 )
 
 @Serializable

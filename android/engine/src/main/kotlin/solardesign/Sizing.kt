@@ -133,10 +133,12 @@ fun autoDesign(project: Project, cat: Catalog): Design {
     project.system.inverterId?.let { return designFor(module, cat.inverter(it), project) }
     val results = mutableListOf<Design>()
     val errors = mutableListOf<String>()
+    val wantHybrid = project.system.storageKwh > 0
     for (inv in cat.inverters.values) {
+        if (inv.hybrid != wantHybrid) continue // có lưu trữ → chỉ inverter hybrid; không → chỉ on-grid
         try { results += designFor(module, inv, project) } catch (e: DesignException) { errors += e.message!! }
     }
-    if (results.isEmpty()) throw DesignException("Không inverter nào phù hợp:\n  " + errors.joinToString("\n  "))
+    if (results.isEmpty()) throw DesignException("Không inverter ${if (wantHybrid) "hybrid" else "on-grid"} nào phù hợp:\n  " + errors.joinToString("\n  "))
     val t = project.system.targetKwp
     return results.sortedWith(
         compareBy<Design>({ abs(it.kwp - t) / t > 0.10 }, { it.nInverters }, { abs(it.dcAcRatio - 1.15) })

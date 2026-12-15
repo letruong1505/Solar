@@ -2,7 +2,7 @@
   "name": "AN HOUSE – Anh Bắc, Vân Tụ, Yên Thành",
   "site": {"name": "Vân Tụ, Yên Thành, Nghệ An", "lat": 18.9225, "lon": 105.4003},
   "system": {"target_kwp": 6.2, "phases": 1, "module_id": "GEN-620", "storage_kwh": 16, "zero_export": true},
-  "layout": {"roof_type": "tile", "orientation": "portrait", "modules_per_row": 5},
+  "layout": {"roof_type": "tile", "orientation": "landscape", "modules_per_row": 5},
   "array": {"tilt_deg": 32, "azimuth_deg": 225},
   "variants": {
     "storage": {"target_kwp": 6.2, "phases": 1, "module_id": "GEN-620", "storage_kwh": 16, "zero_export": true},

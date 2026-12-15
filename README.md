@@ -39,6 +39,31 @@ pytest
 9. **BOM** theo nhóm hạng mục + sản lượng ước tính (kWp × PSH(mặt ngang) × 365 × PR × hệ số hướng/góc nghiêng).
    Hệ số hướng dùng mô hình bầu trời quang để so sánh TƯƠNG ĐỐI giữa các hướng; chưa xét bóng che thực tế.
 
+## Bộ hồ sơ khách hàng (`package`)
+
+```bash
+python -m solardesign package examples/an_house_bac.json -o out/an_house
+```
+
+Sinh ra một thư mục gồm:
+
+| File | Nội dung |
+|---|---|
+| `01-Ho-so-ky-thuat.pdf` | Hồ sơ phương án: bìa, thông tin công trình, 2 phương án + so sánh + sản lượng tháng, thông số thiết bị, pháp lý & tiến độ, chữ ký |
+| `02-3D-Bo-tri-Pin-Inverter-PCCC.html` | Mô phỏng 3D phòng thiết bị: inverter, pin, tủ AC/DC + CT, vùng trống PCCC. Có nút bật/tắt pin lưu trữ |
+| `03-3D-Pin-tren-mai.html` | Mô phỏng 3D mái + tấm pin + la bàn hướng mái; kéo thanh giờ/tháng để xem mặt trời và bóng |
+| `04-Bao-gia.html` (+ `.pdf`, `.xlsx` mỗi phương án) | Báo giá, tick **Pin lưu trữ** để đổi giá; "Bằng chữ" tự sinh |
+| `index.html` | Trang chủ dẫn tới 4 mục trên |
+
+Hai file 3D là HTML tự chứa (three.js nhúng sẵn, chạy offline), xoay bằng một ngón tay, chụm hai ngón để zoom.
+
+Mục cần có trong project JSON: `customer`, `building`, `room`, `variants` (storage / no_storage), `economics`, `meta`
+(xem `examples/an_house_bac.json`). Bảng giá ở `solardesign/data/pricebook_namlinh.json`, nội dung pháp lý/PCCC ở
+`solardesign/data/templates/legal_vn.json` — **sửa trực tiếp hai file này**.
+
+**Cần rà soát trước khi gửi khách:** dòng giá có `verified: false` (hiện là giá giả định cho phương án không lưu trữ: inverter on-grid 5K,
+khung giàn, tủ điện) và danh mục căn cứ pháp lý (lấy theo hồ sơ mẫu, chưa kiểm chứng). Catalog thiết bị là generic, thay bằng datasheet thật.
+
 ## Catalog & giá
 
 `solardesign/data/catalog.json` là dữ liệu **mẫu (generic)**. Dùng `--catalog my.json` với datasheet/giá thật.
