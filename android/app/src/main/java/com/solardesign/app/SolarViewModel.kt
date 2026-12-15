@@ -1,5 +1,7 @@
 package com.solardesign.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import solardesign.*
