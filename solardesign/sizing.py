@@ -106,13 +106,18 @@ def design_for(module: PVModule, inv: Inverter, project: Project) -> Design:
     target_modules = max(1, math.ceil(sp.target_kwp * 1000 / module.pmax_w))
     mid = (inv.mppt_min_v + inv.mppt_max_v) / 2
 
-    best = None
-    for n in range(lim.n_min, lim.n_max + 1):
-        s = max(1, round(target_modules / n))
-        key = (abs(s * n - target_modules), abs(n * module.vmp - mid))
-        if best is None or key < best[0]:
-            best = (key, n, s)
-    _, n, n_strings = best
+    if sp.modules_per_string and sp.n_strings:  # cấu hình do người/AI chỉ định → chỉ kiểm tra
+        n, n_strings = sp.modules_per_string, sp.n_strings
+        if not lim.n_min <= n <= lim.n_max:
+            raise DesignError(f"{module.id} + {inv.id}: {n} tấm/string ngoài dải cho phép {lim.n_min}–{lim.n_max}")
+    else:
+        best = None
+        for n in range(lim.n_min, lim.n_max + 1):
+            s = max(1, round(target_modules / n))
+            key = (abs(s * n - target_modules), abs(n * module.vmp - mid))
+            if best is None or key < best[0]:
+                best = (key, n, s)
+        _, n, n_strings = best
 
     kwp = n * n_strings * module.pmax_w / 1000
     n_inv = max(

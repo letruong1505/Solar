@@ -16,7 +16,10 @@ def _build(cls, data: dict, section: str):
 
 
 def load_project(path) -> Project:
-    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    return project_from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+
+
+def project_from_dict(d: dict) -> Project:
     if "target_kwp" not in d.get("system", {}):
         raise ValueError("Project cần 'system.target_kwp'")
     variants = d.get("variants", {})
@@ -53,3 +56,23 @@ def variant_project(p: Project, key: str) -> Project:
     elif key == "no_storage":
         q.system.storage_kwh = 0.0
     return q
+
+
+def project_to_dict(p: Project) -> dict:
+    """Ngược của load_project (bỏ khoá None để file gọn)."""
+    from dataclasses import asdict
+
+    def clean(x):
+        if isinstance(x, dict):
+            return {k: clean(v) for k, v in x.items() if v is not None}
+        if isinstance(x, list):
+            return [clean(v) for v in x]
+        return x
+    d = clean(asdict(p))
+    d.setdefault("site", {})
+    return d
+
+
+def save_project(p: Project, path) -> Path:
+    Path(path).write_text(json.dumps(project_to_dict(p), ensure_ascii=False, indent=1), encoding="utf-8")
+    return Path(path)

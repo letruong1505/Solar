@@ -331,7 +331,8 @@ def placement_params(project: Project, cat, inv, battery, legal: dict, storage_d
 
 def placement_html(project: Project, cat, d_storage, d_nostorage=None, storage_default: bool = True) -> tuple[str, list]:
     legal = _legal()
-    battery = cat.battery(project.system.battery_id) if cat.batteries else None
+    bid = (project.variants.get("storage") or {}).get("battery_id") or project.system.battery_id
+    battery = cat.battery(bid) if cat.batteries else None
     inv = d_storage.inverter
     params, warns = placement_params(project, cat, inv, battery, legal, storage_default)
     if d_nostorage is not None:

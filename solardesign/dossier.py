@@ -139,7 +139,7 @@ def build_dossier(project: Project, cat, designs: dict, boms: dict, quotes: dict
              ("Inverter", f"{inv.brand} {inv.model} ({inv.pac_kw:g} kW)")]
         if key == "storage" and battery:
             r.append(("Pin lưu trữ", f"{battery.brand} {battery.model}"))
-        r += [("Sản lượng", f"≈ {_fmt(bom.summary['annual_yield_kwh'])} kWh/năm"), ("Giá sơ bộ", f"{_fmt(q.total / 1e6, 1)} triệu VNĐ")]
+        r += [("Sản lượng", f"≈ {_fmt(bom.summary['annual_yield_kwh'])} kWh/năm"), (pb.get("price_label", "Giá sơ bộ"), f"{_fmt(q.total / 1e6, 1)} triệu VNĐ")]
         return f'<div class="{"main" if main else ""}"><span class="tag">{tag}</span>' + _kv(r) + "</div>"
     h.append('<h2 class="s">2. PHƯƠNG ÁN ĐỀ XUẤT</h2><div class="pa">'
              + pa_block("storage", "PHƯƠNG ÁN CHÍNH – Hybrid có lưu trữ", True)
@@ -152,7 +152,7 @@ def build_dossier(project: Project, cat, designs: dict, boms: dict, quotes: dict
            ("Tỷ lệ tự dùng giả định", f"{sc_s*100:.0f}%", f"{sc_n*100:.0f}%"),
            ("Điện tự dùng (kWh/năm)", _fmt(yr_s * sc_s), _fmt(yr_n * sc_n)),
            ("Dự phòng khi mất điện lưới", "Có (backup)", "Không"),
-           ("Giá sơ bộ (triệu VNĐ)", _fmt(qs.total / 1e6, 1), _fmt(qn.total / 1e6, 1))]
+           (pb.get("price_label", "Giá sơ bộ") + " (triệu VNĐ)", _fmt(qs.total / 1e6, 1), _fmt(qn.total / 1e6, 1))]
     if eco.avoided_tariff_vnd_per_kwh:
         t = eco.avoided_tariff_vnd_per_kwh
         sv_s, sv_n = yr_s * sc_s * t, yr_n * sc_n * t
@@ -165,6 +165,16 @@ def build_dossier(project: Project, cat, designs: dict, boms: dict, quotes: dict
     if bs.summary.get("monthly_kwh"):
         h.append("<h3>Sản lượng theo tháng (kWh) — PA chính</h3>" + _bars(bs.summary["monthly_kwh"]))
         h.append("<h3>Sản lượng theo tháng (kWh) — PA tiết kiệm</h3>" + _bars(bn.summary["monthly_kwh"]))
+
+    ai = meta.get("ai")
+    if ai:
+        h.append('<h3>Phân tích &amp; đề xuất của Claude (đã được kỹ sư kiểm tra)</h3><div class="box"><b>Tóm tắt:</b> ' + e(ai["summary"])
+                 + f' <span class="note">(độ tin cậy: {e(ai["confidence"])}; nguồn số liệu: {e(ai["source"])})</span></div>')
+        for k, lab in (("storage", "PA chính"), ("no_storage", "PA tiết kiệm")):
+            if ai["rationale"].get(k):
+                h.append(f'<p><b>{lab}:</b> {e(ai["rationale"][k])}</p>')
+        for w in ai["warnings"]:
+            h.append(f'<div class="box">⚠ {e(w)}</div>')
 
     # 3. thông số thiết bị
     m, inv = ds.module, ds.inverter
@@ -211,8 +221,9 @@ def build_dossier(project: Project, cat, designs: dict, boms: dict, quotes: dict
         h.append(f"<p>Mục tiêu bàn giao: <b>{e(meta['handover'])}</b>.</p>")
 
     # 5. thông tin & cam kết
+    qs_ai = (ai or {}).get("questions", [])
     h.append('<h2 class="s">5. THÔNG TIN CẦN KHÁCH HÀNG CUNG CẤP &amp; CAM KẾT CỦA NAM LINH</h2><h3>Khách hàng cung cấp</h3><ul>'
-             + "".join(f"<li>{e(x)}</li>" for x in legal["customer_needs"]) + "</ul><h3>Cam kết của Nam Linh</h3><ul>"
+             + "".join(f"<li>{e(x)}</li>" for x in legal["customer_needs"] + qs_ai) + "</ul><h3>Cam kết của Nam Linh</h3><ul>"
              + "".join(f"<li>{e(x)}</li>" for x in legal["commitments"]) + "</ul>")
     h.append(f'<div class="sign"><div><b>KHÁCH HÀNG</b><br><span class="note">(Ký, ghi rõ họ tên)</span><br><br><br>{e(cu.name)}</div>'
              f'<div><b>ĐẠI DIỆN {e(co["short"])}</b><br><span class="note">(Ký, đóng dấu)</span></div></div></body></html>')

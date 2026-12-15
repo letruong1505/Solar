@@ -17,6 +17,7 @@ class Catalog:
     inverters: dict[str, Inverter] = field(default_factory=dict)
     batteries: dict[str, Battery] = field(default_factory=dict)
     bos: dict[str, dict] = field(default_factory=dict)  # ghi đè mô tả/giá cho vật tư phụ
+    others: dict[str, dict] = field(default_factory=dict)  # thiết bị khác: {id: {name, spec, unit, price}}
 
     @classmethod
     def load(cls, path: Optional[str | Path] = None) -> "Catalog":
@@ -27,6 +28,7 @@ class Catalog:
             inverters={i["id"]: Inverter(**i) for i in data.get("inverters", [])},
             batteries={b["id"]: Battery(**b) for b in data.get("batteries", [])},
             bos=data.get("bos", {}),
+            others={o["id"]: o for o in data.get("others", [])},
         )
 
     def module(self, module_id: Optional[str]) -> PVModule:

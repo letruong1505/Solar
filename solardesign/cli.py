@@ -87,12 +87,56 @@ def cmd_report(a) -> int:
     return 0
 
 
-def cmd_package(a) -> int:
-    from .package import build_package
-    cat = Catalog.load(a.catalog)
+def _load_catalog(a):
+    from .equipment_io import import_equipment
+    eq = getattr(a, "equipment", None)
+    if eq and Path(eq).suffix.lower() in (".xlsx", ".csv"):
+        return import_equipment(eq)
+    return Catalog.load(eq or a.catalog)
+
+
+def cmd_equipment_template(a) -> int:
+    from .equipment_io import write_template
+    print(f"✔ {write_template(a.out)}  (điền thiết bị + giá, rồi dùng --equipment {a.out})")
+    return 0
+
+
+def cmd_analyze(a) -> int:
+    """Nhờ Claude phân tích bản vẽ + thông số → ghi project đã có đề xuất (kỹ sư kiểm tra rồi chạy `package`)."""
+    from . import ai
+    from .project_io import save_project
+    cat = _load_catalog(a)
     project = load_project(a.project)
     try:
-        res = build_package(project, a.out, cat, pdf=not a.no_pdf)
+        project.site = resolve_site(project.site)
+        atts = [ai.load_attachment(p) for p in a.attach or []]
+        result = ai.analyze(project, cat, atts, a.notes or "", a.want)
+        ai.apply_result(project, cat, result)
+    except (ai.AiError, ClimateError, ValueError, KeyError) as e:
+        print(f"Lỗi: {e}", file=sys.stderr)
+        return 2
+    out = Path(a.out)
+    save_project(project, out)
+    print(f"✔ {out}\n{result['summary']}\nĐộ tin cậy: {result['confidence']}")
+    for q in result["questions"]:
+        print(f"❓ {q}")
+    for w in result["warnings"]:
+        print(f"⚠ {w}")
+    return 0
+
+
+def cmd_serve(a) -> int:
+    from .server import serve
+    serve(a.host, a.port, _load_catalog(a) if (a.equipment or a.catalog) else None)
+    return 0
+
+
+def cmd_package(a) -> int:
+    from .package import build_package
+    cat = _load_catalog(a)
+    project = load_project(a.project)
+    try:
+        res = build_package(project, a.out, cat, pdf=not a.no_pdf, quote_mode=a.quote)
     except (DesignError, ClimateError, ValueError, KeyError) as e:
         print(f"Lỗi: {e}", file=sys.stderr)
         return 2
@@ -172,7 +216,26 @@ def main(argv=None) -> int:
     pk.add_argument("project")
     pk.add_argument("-o", "--out", default="out/package")
     pk.add_argument("--no-pdf", action="store_true")
+    pk.add_argument("--equipment", help="file thiết bị + giá (.xlsx/.csv theo mẫu, hoặc catalog .json)")
+    pk.add_argument("--quote", choices=["pricebook", "equipment"], default="pricebook",
+                    help="pricebook = báo giá trọn gói theo bảng giá Nam Linh; equipment = chỉ thiết bị theo --equipment")
     pk.set_defaults(fn=cmd_package)
+    et = sub.add_parser("equipment-template", help="tạo file mẫu Excel/CSV để nhập thiết bị + giá")
+    et.add_argument("-o", "--out", default="thiet-bi-mau.xlsx")
+    et.set_defaults(fn=cmd_equipment_template)
+    an = sub.add_parser("analyze", help="nhờ Claude phân tích bản vẽ + thông số, đề xuất phương án & bố trí")
+    an.add_argument("project")
+    an.add_argument("--attach", nargs="*", help="bản vẽ / ảnh (PDF, PNG, JPG, WEBP)")
+    an.add_argument("--notes", help="ghi chú cho Claude")
+    an.add_argument("--want", choices=["both", "storage", "no_storage"], default="both")
+    an.add_argument("--equipment", help="file thiết bị + giá (.xlsx/.csv/.json)")
+    an.add_argument("-o", "--out", default="project_ai.json")
+    an.set_defaults(fn=cmd_analyze)
+    sv = sub.add_parser("serve", help="chạy máy chủ trung gian cho app (khoá API nằm trên máy chủ)")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8787)
+    sv.add_argument("--equipment")
+    sv.set_defaults(fn=cmd_serve)
     cl = sub.add_parser("climate", help="tra PSH & nhiệt độ cực trị theo toạ độ (NASA POWER)")
     cl.add_argument("lat", type=float)
     cl.add_argument("lon", type=float)

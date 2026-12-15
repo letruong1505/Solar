@@ -39,6 +39,31 @@ pytest
 9. **BOM** theo nhóm hạng mục + sản lượng ước tính (kWp × PSH(mặt ngang) × 365 × PR × hệ số hướng/góc nghiêng).
    Hệ số hướng dùng mô hình bầu trời quang để so sánh TƯƠNG ĐỐI giữa các hướng; chưa xét bóng che thực tế.
 
+## Claude phân tích bản vẽ → phương án & bố trí
+
+Phương án kỹ thuật và bố trí do **Claude** đề xuất từ toạ độ, hướng mái, bản vẽ/ảnh đính kèm; phần mềm không tự quyết.
+Phần mềm chỉ (1) cho Claude chọn thiết bị **trong danh mục của anh**, (2) kiểm tra lại bằng tính toán (dải string, Voc lạnh, MPPT, dòng, sụt áp) và từ chối nếu Claude bịa thiết bị hoặc cấu hình string sai, (3) dựng 3D, hồ sơ, báo giá.
+
+```bash
+# 1) Tạo file mẫu nhập thiết bị + giá (Excel), điền xong lưu lại
+python -m solardesign equipment-template -o thiet-bi.xlsx
+
+# 2) Claude phân tích (cần ANTHROPIC_API_KEY hoặc `ant auth login`)
+python -m solardesign analyze examples/an_house_bac.json --equipment thiet-bi.xlsx \
+    --attach mat-bang-mai.pdf mat-cat.jpg --notes "Đặt thiết bị ở sân giặt" -o project_ai.json
+
+# 3) Kỹ sư xem project_ai.json (meta.ai: tóm tắt, câu hỏi, cảnh báo) rồi xuất hồ sơ
+python -m solardesign package project_ai.json --equipment thiet-bi.xlsx --quote equipment -o out/
+```
+
+- `--quote equipment`: báo giá **chỉ thiết bị** = giá trong file thiết bị × số lượng do thiết kế xác định, **chưa gồm vật tư phụ**. Thiết bị chưa nhập giá bị đánh dấu `*`. `--quote pricebook` giữ báo giá trọn gói theo bảng giá Nam Linh.
+- **Dữ liệu gửi cho Claude:** toạ độ, hướng, ghi chú, thông số thiết bị (**không có giá**), các file đính kèm. Không gửi tên/SĐT khách. Bản vẽ có thể chứa thông tin khách: chỉ đính kèm khi chấp nhận gửi lên API của Anthropic.
+- Đính kèm: PDF hoặc PNG/JPG/WEBP (CAD hãy xuất PDF), tổng ≤ ~28 MB.
+- Mô hình: `claude-opus-5-5` (đổi bằng `SOLARDESIGN_MODEL`).
+
+**Máy chủ cho app:** `SOLARDESIGN_TOKEN=... python -m solardesign serve --equipment thiet-bi.xlsx --host 0.0.0.0 --port 8787` (nên đặt sau HTTPS).
+App gọi `POST /api/analyze` (thông số + bản vẽ base64 → đề xuất) và `POST /api/package` (project → file zip hồ sơ). Khoá API và bảng giá nằm trên máy chủ, không nằm trong app.
+
 ## Bộ hồ sơ khách hàng (`package`)
 
 ```bash

@@ -33,13 +33,19 @@ def design_variants(project: Project, cat: Catalog):
 
 
 def build_package(project: Project, out_dir, cat: Catalog = None, pricebook: dict = None, pdf: bool = True,
-                  today: dt.date = None) -> dict:
+                  today: dt.date = None, quote_mode: str = "pricebook") -> dict:
+    """quote_mode: 'pricebook' (báo giá trọn gói theo bảng giá Nam Linh) | 'equipment' (chỉ thiết bị, giá từ danh mục)."""
     cat = cat or Catalog.load()
     pb = pricebook or load_pricebook()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     designs, boms = design_variants(project, cat)
-    quotes = {st: build_quote(pb, st, d.n_modules, round(d.n_modules * d.module.pmax_w / 1000, 2)) for st, d in designs.items()}
+    if quote_mode == "equipment":
+        from .equip_quote import equipment_pricebook, equipment_quote
+        pb = equipment_pricebook(pb)
+        quotes = {st: equipment_quote(project, cat, d, st) for st, d in designs.items()}
+    else:
+        quotes = {st: build_quote(pb, st, d.n_modules, round(d.n_modules * d.module.pmax_w / 1000, 2)) for st, d in designs.items()}
     date = project.meta.get("date") or (today or dt.date.today()).strftime("%d/%m/%Y")
     result, warnings, pdf_errors = {}, [], []
 

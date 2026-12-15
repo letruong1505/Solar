@@ -132,6 +132,10 @@ class SystemSpec:
     storage_kwh: float = 0.0  # >0: hệ hybrid có pin lưu trữ (tự chọn inverter hybrid)
     battery_id: Optional[str] = None
     zero_export: bool = False  # có CT chống phát ngược
+    modules_per_string: Optional[int] = None  # chỉ định cấu hình string (vd từ phân tích của Claude); phần mềm chỉ kiểm tra
+    n_strings: Optional[int] = None
+    battery_qty: int = 1
+    other_equipment: Optional[list] = None  # [{"id": "...", "qty": n}] thiết bị khác trong danh mục (CT, đồng hồ...)
 
 
 @dataclass

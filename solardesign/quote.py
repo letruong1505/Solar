@@ -76,8 +76,8 @@ def _variant_html(pb: dict, q: Quote, customer: str, date: str, show_banner_unve
     unv = ""
     if q.unverified and show_banner_unverified:
         names = "; ".join(l.item for l in q.unverified)
-        unv = (f'<div class="warn"><b>⚠ Giá tạm tính:</b> các dòng đánh dấu (*) là giá giả định chưa được xác nhận '
-               f'({e(names)}). Cần xác nhận trước khi gửi khách.</div>')
+        unv = (f'<div class="warn"><b>⚠ Giá tạm tính:</b> các dòng đánh dấu (*) là giá giả định hoặc chưa nhập giá '
+               f'({e(names)}). Cần bổ sung/xác nhận trước khi gửi khách.</div>')
     greeting = t["greeting"].format(company_short=c["short"], customer=customer or "Quý khách")
     return f"""
 <p class="cus">{e(greeting)}</p>
@@ -101,7 +101,7 @@ def _page(pb: dict, body: str, date: str, script: str = "", title: str = "Báo g
 <body><div class="wrap">
 <div class="head">{img}<div><h1>{e(c['name'])}</h1><p>{e(c['slogan'])}</p>
 <p>Địa chỉ: {e(c['address'])} · ĐT: {e(c['phone'])} · Email: {e(c['email'])}</p></div></div>
-<h2>BẢNG BÁO GIÁ</h2><div class="sub">Sơ bộ · ngày {e(date)}</div>
+<h2>{e(pb.get("title", "BẢNG BÁO GIÁ"))}</h2><div class="sub">Sơ bộ · ngày {e(date)}</div>
 {body}
 <div class="sign"><div><b>KHÁCH HÀNG</b><br><small>(Ký, ghi rõ họ tên)</small></div>
 <div><b>ĐẠI DIỆN {e(c['short'])}</b><br><small>(Ký, đóng dấu)</small></div></div>
